@@ -5,8 +5,8 @@ import dayjs from "dayjs";
 import { DownloadIcon, UploadIcon } from "lucide-react";
 import { useRef, useState } from "react";
 import useCurrentUser from "@/hooks/useCurrentUser";
-import { getErrorMessage } from "@/lib/error";
-import { importStagedMemos, type StagedMemoImport, stageMemoImport } from "@/lib/memo-export";
+import { getErrorMessage, hasErrorReason } from "@/lib/error";
+import { importStagedMemos, refreshStagedMemoImportPlan, type StagedMemoImport, stageMemoImport } from "@/lib/memo-export";
 import { showErrorToast, toast } from "@/lib/toast";
 import type { ImportMemosIssue, ImportMemosReport } from "@/types/proto/api/user_service_pb";
 import { ImportMemosRequest_ConflictPolicy, User_Role } from "@/types/proto/api/user_service_pb";
@@ -34,6 +34,10 @@ const POLICIES = [
   },
 ] as const;
 
+// ErrorInfo reason the server attaches when a token-bearing plan's premises
+// changed after preview (archive, user, policy, or related memo versions).
+const STALE_PLAN_REASON = "MEMO_IMPORT_PLAN_STALE";
+
 // The import walks through three stages: pick a file, review what the server
 // says the archive would do, then read the report. The conflict policy is only
 // asked for in the review stage, and only when some memos already exist.
@@ -59,6 +63,9 @@ const MemoExportSection = () => {
   const fileInputRef = useRef<HTMLInputElement>(null);
   const { exportMemos, exporting } = useExportMemos();
   const [busy, setBusy] = useState(false);
+  // planRefreshing is true while a policy change re-requests the plan so the
+  // confirmation token stays bound to the policy the reviewer selects.
+  const [planRefreshing, setPlanRefreshing] = useState(false);
   const [stage, setStage] = useState<ImportStage>({ kind: "idle" });
   const isAdmin = user?.role === User_Role.ADMIN;
 
@@ -68,7 +75,9 @@ const MemoExportSection = () => {
     if (!file || !user) return;
     setBusy(true);
     try {
-      const staged = await stageMemoImport(user.name, file);
+      // The review starts on the SKIP policy, which is also the token's
+      // bound policy for the first plan.
+      const staged = await stageMemoImport(user.name, file, ImportMemosRequest_ConflictPolicy.SKIP);
       setStage({ kind: "review", file, staged, policy: ImportMemosRequest_ConflictPolicy.SKIP });
     } catch (error) {
       showErrorToast(getErrorMessage(error, t("setting.memo-export.import-failed")));
@@ -77,11 +86,33 @@ const MemoExportSection = () => {
     }
   };
 
+  // handlePolicyChange re-plans on the same staged archive so the returned
+  // confirmation token binds the newly chosen conflict policy.
+  const handlePolicyChange = async (value: ImportMemosRequest_ConflictPolicy) => {
+    if (stage.kind !== "review" || !user || planRefreshing) return;
+    const review = stage;
+    setStage({ ...review, policy: value });
+    setPlanRefreshing(true);
+    try {
+      const plan = await refreshStagedMemoImportPlan(user.name, review.staged, value);
+      setStage((current) => (current.kind === "review" ? { ...current, policy: value, staged: { ...current.staged, plan } } : current));
+    } catch (error) {
+      showErrorToast(getErrorMessage(error, t("setting.memo-export.import-failed")));
+      if (ConnectError.from(error).code === Code.NotFound) {
+        // The staged upload expired; start over from the file picker.
+        setStage({ kind: "idle" });
+      }
+    } finally {
+      setPlanRefreshing(false);
+    }
+  };
+
   const handleImport = async () => {
     if (stage.kind !== "review" || !user) return;
+    const review = stage;
     setBusy(true);
     try {
-      const report = await importStagedMemos(user.name, stage.staged, stage.policy);
+      const report = await importStagedMemos(user.name, review.staged, review.policy);
       setStage({ kind: "done", report });
       toast.add({ title: t("setting.memo-export.import-success", { created: report.created, updated: report.updated }), type: "success" });
     } catch (error) {
@@ -89,6 +120,17 @@ const MemoExportSection = () => {
       if (ConnectError.from(error).code === Code.NotFound) {
         // The staged upload expired; start over from the file picker.
         setStage({ kind: "idle" });
+      } else if (hasErrorReason(error, STALE_PLAN_REASON)) {
+        // The confirmed plan drifted after preview. Fetch a fresh plan and
+        // token for the chosen policy so the reviewer can confirm again.
+        try {
+          const plan = await refreshStagedMemoImportPlan(user.name, review.staged, review.policy);
+          setStage((current) => (current.kind === "review" ? { ...current, staged: { ...current.staged, plan } } : current));
+        } catch (refreshError) {
+          if (ConnectError.from(refreshError).code === Code.NotFound) {
+            setStage({ kind: "idle" });
+          }
+        }
       }
     } finally {
       setBusy(false);
@@ -155,7 +197,8 @@ const MemoExportSection = () => {
                   render={
                     <RadioGroup
                       value={String(stage.policy)}
-                      onValueChange={(value) => setStage({ ...stage, policy: Number(value) as ImportMemosRequest_ConflictPolicy })}
+                      disabled={planRefreshing}
+                      onValueChange={(value) => void handlePolicyChange(Number(value) as ImportMemosRequest_ConflictPolicy)}
                     />
                   }
                 >
@@ -181,10 +224,12 @@ const MemoExportSection = () => {
               <Button variant="ghost" disabled={busy} onClick={() => setStage({ kind: "idle" })}>
                 {t("common.cancel")}
               </Button>
-              <Button variant="primary" disabled={busy} onClick={handleImport}>
+              <Button variant="primary" disabled={busy || planRefreshing} onClick={handleImport}>
                 {busy
                   ? t("setting.memo-export.importing")
-                  : t("setting.memo-export.import-confirm", { count: stage.staged.plan.memoCount })}
+                  : planRefreshing
+                    ? t("setting.memo-export.reading")
+                    : t("setting.memo-export.import-confirm", { count: stage.staged.plan.memoCount })}
               </Button>
             </div>
           </div>

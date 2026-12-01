@@ -285,8 +285,12 @@ service UserService {
   // ImportMemos uploads a Memos export file in bounded chunks and imports it
   // into the user's memos. The first call carries the spec and returns an
   // upload_id; later calls carry that upload_id. A finishing call with
-  // validate_only returns the plan and keeps the archive staged; a finishing
-  // call without it imports and returns the report. Uploads are bound to the
+  // validate_only returns the plan with a confirmation_token bound to the
+  // request's conflict policy (UNSPECIFIED means SKIP) and keeps the archive
+  // staged; a finishing call without it imports and returns the report.
+  // Sending the plan's confirmation_token on the importing finish makes the
+  // server reject the import before any write if the archive, user, policy,
+  // or any related memo changed after the plan. Uploads are bound to the
   // authenticated user, expire after 30 minutes of inactivity, and do not
   // survive a server restart.
   rpc ImportMemos(ImportMemosRequest) returns (ImportMemosResponse) {
@@ -1379,6 +1383,19 @@ message ImportMemosRequest {
   // import it.
   bool validate_only = 8 [(google.api.field_behavior) = OPTIONAL];
 
+  // Optional. Plan confirmation token returned as
+  // ImportMemosPlan.confirmation_token by the validate_only finish. On the
+  // importing finish, the server re-checks every premise the plan was built
+  // on - the archive bytes, the importing user, the conflict policy, and the
+  // versions of the archive's related memos at plan time - before the first
+  // write. If any premise changed, the call fails with FAILED_PRECONDITION
+  // (reason MEMO_IMPORT_PLAN_STALE) without importing anything, and a fresh
+  // plan must be previewed. A call without a token keeps the legacy behavior
+  // and imports against the current state. The token is signed, expires with
+  // the staged upload, and cannot be used by another user or with another
+  // archive.
+  string confirmation_token = 9 [(google.api.field_behavior) = OPTIONAL];
+
   // ConflictPolicy says what the importer does with a memo whose UID the user
   // already holds.
   enum ConflictPolicy {
@@ -1447,6 +1464,14 @@ message ImportMemosPlan {
 
   // Deviations the archive reader corrected while validating.
   repeated ImportMemosIssue warnings = 9;
+
+  // Opaque, signed confirmation token binding this plan to the exact archive
+  // bytes, the caller, the conflict policy carried on the plan request, and
+  // the observed versions of the memos whose UIDs the archive uses. Pass it
+  // back as ImportMemosRequest.confirmation_token on the importing finish to
+  // opt into the stale-plan guard. Empty when the plan was produced through a
+  // path that does not issue tokens.
+  string confirmation_token = 10;
 }
 
 // ImportMemosReport is the outcome of an import.

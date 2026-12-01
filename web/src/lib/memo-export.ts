@@ -60,8 +60,15 @@ async function sendChunk(request: ImportMemosRequest, signal?: AbortSignal) {
 }
 
 // stageMemoImport uploads the archive in chunks and finishes with
-// validate_only, returning the staged upload and the server's plan.
-export async function stageMemoImport(userName: string, file: File, signal?: AbortSignal): Promise<StagedMemoImport> {
+// validate_only, returning the staged upload and the server's plan. The
+// plan's confirmation token is bound to the policy sent on this finish
+// (UNSPECIFIED normalizes to SKIP), so the review default must match it.
+export async function stageMemoImport(
+  userName: string,
+  file: File,
+  conflictPolicy: ImportMemosRequest_ConflictPolicy = ImportMemosRequest_ConflictPolicy.SKIP,
+  signal?: AbortSignal,
+): Promise<StagedMemoImport> {
   const spec = create(ImportMemosSpecSchema, { totalSize: BigInt(file.size) });
   const initial = await userServiceClient.importMemos({ name: userName, upload: { case: "spec", value: spec } }, { signal });
   if (!initial.uploadId || initial.committedSize !== 0n || initial.maxChunkSize <= 0) {
@@ -79,6 +86,7 @@ export async function stageMemoImport(userName: string, file: File, signal?: Abo
         data: new Uint8Array(await file.slice(offset, end).arrayBuffer()),
         finishWrite: end === file.size,
         validateOnly: true,
+        conflictPolicy,
       } as ImportMemosRequest,
       signal,
     );
@@ -93,7 +101,35 @@ export async function stageMemoImport(userName: string, file: File, signal?: Abo
   }
 }
 
-// importStagedMemos imports a staged archive with the chosen policy.
+// refreshStagedMemoImportPlan re-runs validate_only on a staged archive with
+// the policy the reviewer now chose. The returned plan carries a fresh
+// confirmation token bound to that policy and to the memo versions current
+// at the new preview.
+export async function refreshStagedMemoImportPlan(
+  userName: string,
+  staged: StagedMemoImport,
+  conflictPolicy: ImportMemosRequest_ConflictPolicy,
+  signal?: AbortSignal,
+): Promise<ImportMemosPlan> {
+  const response = await sendChunk(
+    {
+      name: userName,
+      upload: { case: "uploadId", value: staged.uploadId },
+      writeOffset: BigInt(staged.size),
+      finishWrite: true,
+      validateOnly: true,
+      conflictPolicy,
+    } as ImportMemosRequest,
+    signal,
+  );
+  if (response.result.case !== "plan") throw new Error("Upload finished without a plan");
+  return response.result.value;
+}
+
+// importStagedMemos imports a staged archive with the chosen policy. When the
+// preview carried a confirmation token it is echoed so the server rejects a
+// plan whose premises drifted before any write; callers that staged through
+// an older flow without a token keep the legacy unconditional import.
 export async function importStagedMemos(
   userName: string,
   staged: StagedMemoImport,
@@ -105,6 +141,7 @@ export async function importStagedMemos(
     writeOffset: BigInt(staged.size),
     finishWrite: true,
     conflictPolicy,
+    confirmationToken: staged.plan.confirmationToken,
   });
   if (response.result.case !== "report") throw new Error("Import finished without a report");
   return response.result.value;

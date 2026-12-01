@@ -3838,9 +3838,21 @@ type ImportMemosRequest struct {
 	// Optional. On a finishing call, validate the archive and return the plan
 	// without importing. The upload stays staged so a later finishing call can
 	// import it.
-	ValidateOnly  bool `protobuf:"varint,8,opt,name=validate_only,json=validateOnly,proto3" json:"validate_only,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
+	ValidateOnly bool `protobuf:"varint,8,opt,name=validate_only,json=validateOnly,proto3" json:"validate_only,omitempty"`
+	// Optional. Plan confirmation token returned as
+	// ImportMemosPlan.confirmation_token by the validate_only finish. On the
+	// importing finish, the server re-checks every premise the plan was built
+	// on - the archive bytes, the importing user, the conflict policy, and the
+	// versions of the archive's related memos at plan time - before the first
+	// write. If any premise changed, the call fails with FAILED_PRECONDITION
+	// (reason MEMO_IMPORT_PLAN_STALE) without importing anything, and a fresh
+	// plan must be previewed. A call without a token keeps the legacy behavior
+	// and imports against the current state. The token is signed, expires with
+	// the staged upload, and cannot be used by another user or with another
+	// archive.
+	ConfirmationToken string `protobuf:"bytes,9,opt,name=confirmation_token,json=confirmationToken,proto3" json:"confirmation_token,omitempty"`
+	unknownFields     protoimpl.UnknownFields
+	sizeCache         protoimpl.SizeCache
 }
 
 func (x *ImportMemosRequest) Reset() {
@@ -3938,6 +3950,13 @@ func (x *ImportMemosRequest) GetValidateOnly() bool {
 		return x.ValidateOnly
 	}
 	return false
+}
+
+func (x *ImportMemosRequest) GetConfirmationToken() string {
+	if x != nil {
+		return x.ConfirmationToken
+	}
+	return ""
 }
 
 type isImportMemosRequest_Upload interface {
@@ -4138,9 +4157,16 @@ type ImportMemosPlan struct {
 	// Memos whose UID another account holds; they are imported under fresh UIDs.
 	Renamed int32 `protobuf:"varint,8,opt,name=renamed,proto3" json:"renamed,omitempty"`
 	// Deviations the archive reader corrected while validating.
-	Warnings      []*ImportMemosIssue `protobuf:"bytes,9,rep,name=warnings,proto3" json:"warnings,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
+	Warnings []*ImportMemosIssue `protobuf:"bytes,9,rep,name=warnings,proto3" json:"warnings,omitempty"`
+	// Opaque, signed confirmation token binding this plan to the exact archive
+	// bytes, the caller, the conflict policy carried on the plan request, and
+	// the observed versions of the memos whose UIDs the archive uses. Pass it
+	// back as ImportMemosRequest.confirmation_token on the importing finish to
+	// opt into the stale-plan guard. Empty when the plan was produced through a
+	// path that does not issue tokens.
+	ConfirmationToken string `protobuf:"bytes,10,opt,name=confirmation_token,json=confirmationToken,proto3" json:"confirmation_token,omitempty"`
+	unknownFields     protoimpl.UnknownFields
+	sizeCache         protoimpl.SizeCache
 }
 
 func (x *ImportMemosPlan) Reset() {
@@ -4234,6 +4260,13 @@ func (x *ImportMemosPlan) GetWarnings() []*ImportMemosIssue {
 		return x.Warnings
 	}
 	return nil
+}
+
+func (x *ImportMemosPlan) GetConfirmationToken() string {
+	if x != nil {
+		return x.ConfirmationToken
+	}
+	return ""
 }
 
 // ImportMemosReport is the outcome of an import.
@@ -5462,7 +5495,7 @@ const file_api_user_service_proto_rawDesc = "" +
 	"\x05token\x18\x02 \x01(\tR\x05token\"]\n" +
 	" DeletePersonalAccessTokenRequest\x129\n" +
 	"\x04name\x18\x01 \x01(\tB%\xe0A\x02\xfaA\x1f\n" +
-	"\x1dmemos.api/PersonalAccessTokenR\x04name\"\xe3\x03\n" +
+	"\x1dmemos.api/PersonalAccessTokenR\x04name\"\x97\x04\n" +
 	"\x12ImportMemosRequest\x12*\n" +
 	"\x04name\x18\x01 \x01(\tB\x16\xe0A\x02\xfaA\x10\n" +
 	"\x0ememos.api/UserR\x04name\x120\n" +
@@ -5472,7 +5505,8 @@ const file_api_user_service_proto_rawDesc = "" +
 	"\x04data\x18\x05 \x01(\fB\x03\xe0A\x01R\x04data\x12&\n" +
 	"\ffinish_write\x18\x06 \x01(\bB\x03\xe0A\x01R\vfinishWrite\x12Z\n" +
 	"\x0fconflict_policy\x18\a \x01(\x0e2,.memos.api.ImportMemosRequest.ConflictPolicyB\x03\xe0A\x01R\x0econflictPolicy\x12(\n" +
-	"\rvalidate_only\x18\b \x01(\bB\x03\xe0A\x01R\fvalidateOnly\"W\n" +
+	"\rvalidate_only\x18\b \x01(\bB\x03\xe0A\x01R\fvalidateOnly\x122\n" +
+	"\x12confirmation_token\x18\t \x01(\tB\x03\xe0A\x01R\x11confirmationToken\"W\n" +
 	"\x0eConflictPolicy\x12\x1f\n" +
 	"\x1bCONFLICT_POLICY_UNSPECIFIED\x10\x00\x12\b\n" +
 	"\x04SKIP\x10\x01\x12\v\n" +
@@ -5488,7 +5522,7 @@ const file_api_user_service_proto_rawDesc = "" +
 	"\x06result\"5\n" +
 	"\x0fImportMemosSpec\x12\"\n" +
 	"\n" +
-	"total_size\x18\x01 \x01(\x03B\x03\xe0A\x01R\ttotalSize\"\xd3\x02\n" +
+	"total_size\x18\x01 \x01(\x03B\x03\xe0A\x01R\ttotalSize\"\x82\x03\n" +
 	"\x0fImportMemosPlan\x12;\n" +
 	"\vexport_time\x18\x01 \x01(\v2\x1a.google.protobuf.TimestampR\n" +
 	"exportTime\x12\x1a\n" +
@@ -5500,7 +5534,9 @@ const file_api_user_service_proto_rawDesc = "" +
 	"\x03new\x18\x06 \x01(\x05R\x03new\x12\x1a\n" +
 	"\bexisting\x18\a \x01(\x05R\bexisting\x12\x18\n" +
 	"\arenamed\x18\b \x01(\x05R\arenamed\x127\n" +
-	"\bwarnings\x18\t \x03(\v2\x1b.memos.api.ImportMemosIssueR\bwarnings\"\xeb\x01\n" +
+	"\bwarnings\x18\t \x03(\v2\x1b.memos.api.ImportMemosIssueR\bwarnings\x12-\n" +
+	"\x12confirmation_token\x18\n" +
+	" \x01(\tR\x11confirmationToken\"\xeb\x01\n" +
 	"\x11ImportMemosReport\x12\x18\n" +
 	"\acreated\x18\x01 \x01(\x05R\acreated\x12\x18\n" +
 	"\aupdated\x18\x02 \x01(\x05R\aupdated\x12\x18\n" +

@@ -109,13 +109,19 @@ func (s *APIService) ImportMemos(ctx context.Context, request *apipb.ImportMemos
 
 // finishMemoImport reads the staged archive and either plans or imports it,
 // setting the response result. An import completes the session; a plan
-// leaves it staged.
+// leaves it staged. A plan always carries a signed confirmation token bound
+// to the archive, caller, policy, and memo versions; an importing finish
+// that echoes the token re-checks those premises before the first write.
 func (s *APIService) finishMemoImport(ctx context.Context, user *store.User, upload *uploadSession[memoImportState], request *apipb.ImportMemosRequest, response *apipb.ImportMemosResponse) error {
 	file, err := os.Open(upload.path)
 	if err != nil {
 		return status.Errorf(codes.Internal, "failed to open upload file: %v", err)
 	}
 	defer file.Close()
+	archiveSHA, err := hashMemoImportArchive(file)
+	if err != nil {
+		return status.Errorf(codes.Internal, "failed to inspect upload file: %v", err)
+	}
 	archive, err := memoexport.Read(file, upload.totalSize)
 	if err != nil {
 		return status.Errorf(codes.InvalidArgument, "invalid memo export file: %v", err)
@@ -131,8 +137,21 @@ func (s *APIService) finishMemoImport(ctx context.Context, user *store.User, upl
 			slog.Error("memo import planning failed", slog.Int("user", int(user.ID)), slog.Any("error", err))
 			return status.Error(codes.Internal, "failed to inspect the archive")
 		}
+		token, err := s.issueMemoImportConfirmation(ctx, user, archive, archiveSHA, request.ConflictPolicy, time.Now())
+		if err != nil {
+			slog.Error("memo import confirmation failed", slog.Int("user", int(user.ID)), slog.Any("error", err))
+			return status.Error(codes.Internal, "failed to prepare the import plan")
+		}
+		plan.ConfirmationToken = token
 		response.Result = &apipb.ImportMemosResponse_Plan{Plan: plan}
 		return nil
+	}
+	if request.ConfirmationToken != "" {
+		// The guard runs before ImportMemoExport, so a stale or foreign
+		// token rejects the whole submission with zero import writes.
+		if err := s.verifyMemoImportConfirmation(ctx, user, archive, archiveSHA, request.ConflictPolicy, request.ConfirmationToken); err != nil {
+			return err
+		}
 	}
 	report, err := s.ImportMemoExport(ctx, user, archive, request.ConflictPolicy)
 	if err != nil {

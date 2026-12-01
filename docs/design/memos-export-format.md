@@ -326,3 +326,37 @@ the reader rejects.
 
 The export route is a plain HTTP route and no longer appears in the generated clients or the OpenAPI document. The
 `Export semantics` and `Transport` sections above describe the RPC as it shipped in 26.10.0-rc.2.
+
+### 2026-12-02 (Unreleased) — plan confirmation token closes the preview-to-commit window
+
+`ImportMemos` plan responses now carry `ImportMemosPlan.confirmation_token` (field 10); an importing finish may echo it
+as `ImportMemosRequest.confirmation_token` (field 9). The token is a compact HMAC-SHA256 signed JSON claim
+(base64url claims `"."` base64url MAC), sealed with the instance secret under a domain-separation prefix. It binds the
+exact staged archive SHA-256, the importing user id, the normalized conflict policy (`CONFLICT_POLICY_UNSPECIFIED`
+means `SKIP`), an issue/expiry window matching the thirty-minute upload TTL, and a fingerprint of every archive UID's
+related memo as observed at plan time; the empty fingerprint means that UID did not exist when the plan was previewed.
+The fingerprint covers the memo's id, UID, creator, row status, visibility, pinned flag, space, `updated_ts`, content
+digest, and deterministic payload digest, so any concurrent create, delete, ownership transfer, or edit changes it.
+
+On the importing finish, a present token is verified — signature, expiry, caller, archive digest, policy, and the
+current memo fingerprints — before `ImportMemoExport` performs its first write. A premise mismatch rejects the call
+with `FAILED_PRECONDITION` and a `google.rpc.ErrorInfo` reason `MEMO_IMPORT_PLAN_STALE`, whose metadata `change` is
+`expired`, `archive`, `policy`, `memo_created`, `memo_missing`, or `memo_changed`; a malformed or tampered token is
+`INVALID_ARGUMENT`, and a token bound to another user is `PERMISSION_DENIED`. The session stays staged and is not
+completed, so a fresh `validate_only` plan issues a new token against the current state and the same upload can then
+commit. A submission without a token keeps the legacy current-state import unchanged; the token cannot be reused by
+another user or with another archive, and a completed upload still replays its stored report.
+
+The web review flow sends the chosen policy on the plan finish (the initial plan defaults to `SKIP`), re-requests the
+plan and token when the policy radio changes, and echoes the token on confirm. A stale-plan rejection refreshes the
+plan in the background so the reviewer can confirm against the new state instead of restarting the upload.
+
+Why: preview and commit are separate calls separated by a human review. In that window another actor could create a
+memo under an archive UID the plan classified as new or modify a target memo the plan classified as existing, so the
+formal import could run against state the confirmed plan did not describe and leave partial writes behind. The
+pre-write re-check turns that TOCTOU window into a whole-request refusal with zero import writes, and the opt-in
+field preserves every existing client. Coverage lives in
+`server/api/test/memo_import_confirmation_test.go` — a fixed two-memo archive with concurrent create and modify drift
+asserts the rejection leaves memo and attachment counts unchanged, writes no archive content, and keeps the old token
+rejected, while a fresh plan commits the expected report — and in
+`server/api/user_service_memo_confirmation_test.go` for the token codec and fingerprint sensitivity.

@@ -234,8 +234,12 @@ type UserServiceClient interface {
 	// ImportMemos uploads a Memos export file in bounded chunks and imports it
 	// into the user's memos. The first call carries the spec and returns an
 	// upload_id; later calls carry that upload_id. A finishing call with
-	// validate_only returns the plan and keeps the archive staged; a finishing
-	// call without it imports and returns the report. Uploads are bound to the
+	// validate_only returns the plan with a confirmation_token bound to the
+	// request's conflict policy (UNSPECIFIED means SKIP) and keeps the archive
+	// staged; a finishing call without it imports and returns the report.
+	// Sending the plan's confirmation_token on the importing finish makes the
+	// server reject the import before any write if the archive, user, policy,
+	// or any related memo changed after the plan. Uploads are bound to the
 	// authenticated user, expire after 30 minutes of inactivity, and do not
 	// survive a server restart.
 	ImportMemos(context.Context, *connect.Request[api.ImportMemosRequest]) (*connect.Response[api.ImportMemosResponse], error)
@@ -770,8 +774,12 @@ type UserServiceHandler interface {
 	// ImportMemos uploads a Memos export file in bounded chunks and imports it
 	// into the user's memos. The first call carries the spec and returns an
 	// upload_id; later calls carry that upload_id. A finishing call with
-	// validate_only returns the plan and keeps the archive staged; a finishing
-	// call without it imports and returns the report. Uploads are bound to the
+	// validate_only returns the plan with a confirmation_token bound to the
+	// request's conflict policy (UNSPECIFIED means SKIP) and keeps the archive
+	// staged; a finishing call without it imports and returns the report.
+	// Sending the plan's confirmation_token on the importing finish makes the
+	// server reject the import before any write if the archive, user, policy,
+	// or any related memo changed after the plan. Uploads are bound to the
 	// authenticated user, expire after 30 minutes of inactivity, and do not
 	// survive a server restart.
 	ImportMemos(context.Context, *connect.Request[api.ImportMemosRequest]) (*connect.Response[api.ImportMemosResponse], error)

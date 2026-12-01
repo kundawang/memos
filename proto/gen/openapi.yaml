@@ -2405,6 +2405,46 @@ paths:
                         application/json:
                             schema:
                                 $ref: '#/components/schemas/Status'
+    /api/users/{user}/notifications:batchArchive:
+        post:
+            tags:
+                - UserService
+            description: |-
+                BatchArchiveUserNotifications archives a set of the caller's
+                 notifications in one atomic request. Only the receiver may call it. The
+                 target is either an explicit set of notification names or every unread
+                 notification the caller can still access. Notifications already archived
+                 are counted as unchanged, so resubmitting the same request is idempotent.
+                 In explicit mode, a name that does not exist, belongs to another user, or
+                 refers to a notification the caller can no longer access fails the whole
+                 request without updating anything.
+            operationId: UserService_BatchArchiveUserNotifications
+            parameters:
+                - name: user
+                  in: path
+                  description: The user id.
+                  required: true
+                  schema:
+                    type: string
+            requestBody:
+                content:
+                    application/json:
+                        schema:
+                            $ref: '#/components/schemas/BatchArchiveUserNotificationsRequest'
+                required: true
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/BatchArchiveUserNotificationsResponse'
+                default:
+                    description: Default error response
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/Status'
     /api/users/{user}/personalAccessTokens:
         get:
             tags:
@@ -3349,6 +3389,61 @@ components:
                     description: Output only. The creation time.
                     format: date-time
             description: Attachment is a file uploaded by a user, optionally linked to a memo.
+        BatchArchiveUserNotificationsNames:
+            required:
+                - names
+            type: object
+            properties:
+                names:
+                    type: array
+                    items:
+                        type: string
+                    description: |-
+                        Required. The resource names of the notifications to archive, at most 500.
+                         Duplicate names are ignored.
+            description: |-
+                BatchArchiveUserNotificationsNames wraps the explicit-name target of
+                 BatchArchiveUserNotifications so it can be offered alongside all_unread in a
+                 oneof.
+        BatchArchiveUserNotificationsRequest:
+            required:
+                - parent
+            type: object
+            properties:
+                parent:
+                    type: string
+                    description: |-
+                        Required. The user whose notifications are archived. Only that user may
+                         call the method.
+                         Format: users/{user}
+                names:
+                    allOf:
+                        - $ref: '#/components/schemas/BatchArchiveUserNotificationsNames'
+                    description: |-
+                        Archive an explicit set of notifications by resource name. Every name
+                         must exist, belong to the caller, and still be accessible, or the whole
+                         request fails and nothing is updated. Duplicate names are ignored. At
+                         most 500 names.
+                         Format: users/{user}/notifications/{notification}
+                allUnread:
+                    type: boolean
+                    description: |-
+                        Archive every unread notification the caller can currently access.
+                         Notifications whose subjects are no longer readable are skipped, and a
+                         notification created concurrently is only archived when it is visible
+                         when the request runs.
+            description: Request message for UserService.BatchArchiveUserNotifications.
+        BatchArchiveUserNotificationsResponse:
+            type: object
+            properties:
+                archivedCount:
+                    type: integer
+                    description: |-
+                        Number of notifications whose status changed from UNREAD to ARCHIVED by
+                         this request. Notifications that were already archived are not counted,
+                         which keeps repeated calls idempotent.
+                    format: int32
+            description: Response message for UserService.BatchArchiveUserNotifications.
         BatchDeleteAttachmentsRequest:
             required:
                 - names

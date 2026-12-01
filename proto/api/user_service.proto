@@ -186,6 +186,22 @@ service UserService {
     option (google.api.method_signature) = "name";
   }
 
+  // BatchArchiveUserNotifications archives a set of the caller's
+  // notifications in one atomic request. Only the receiver may call it. The
+  // target is either an explicit set of notification names or every unread
+  // notification the caller can still access. Notifications already archived
+  // are counted as unchanged, so resubmitting the same request is idempotent.
+  // In explicit mode, a name that does not exist, belongs to another user, or
+  // refers to a notification the caller can no longer access fails the whole
+  // request without updating anything.
+  rpc BatchArchiveUserNotifications(BatchArchiveUserNotificationsRequest) returns (BatchArchiveUserNotificationsResponse) {
+    option (google.api.http) = {
+      post: "/api/{parent=users/*}/notifications:batchArchive"
+      body: "*"
+    };
+    option (google.api.method_signature) = "parent";
+  }
+
   // ListUserWebhooks lists a user's webhooks. Only the user may call it.
   rpc ListUserWebhooks(ListUserWebhooksRequest) returns (ListUserWebhooksResponse) {
     option (google.api.http) = {get: "/api/{parent=users/*}/webhooks"};
@@ -1055,6 +1071,50 @@ message DeleteUserNotificationRequest {
     (google.api.field_behavior) = REQUIRED,
     (google.api.resource_reference) = {type: "memos.api/UserNotification"}
   ];
+}
+
+// Request message for UserService.BatchArchiveUserNotifications.
+message BatchArchiveUserNotificationsRequest {
+  // Required. The user whose notifications are archived. Only that user may
+  // call the method.
+  // Format: users/{user}
+  string parent = 1 [
+    (google.api.field_behavior) = REQUIRED,
+    (google.api.resource_reference) = {type: "memos.api/User"}
+  ];
+
+  // Required. The notifications to archive.
+  oneof target {
+    // Archive an explicit set of notifications by resource name. Every name
+    // must exist, belong to the caller, and still be accessible, or the whole
+    // request fails and nothing is updated. Duplicate names are ignored. At
+    // most 500 names.
+    // Format: users/{user}/notifications/{notification}
+    BatchArchiveUserNotificationsNames names = 2;
+
+    // Archive every unread notification the caller can currently access.
+    // Notifications whose subjects are no longer readable are skipped, and a
+    // notification created concurrently is only archived when it is visible
+    // when the request runs.
+    bool all_unread = 3;
+  }
+}
+
+// BatchArchiveUserNotificationsNames wraps the explicit-name target of
+// BatchArchiveUserNotifications so it can be offered alongside all_unread in a
+// oneof.
+message BatchArchiveUserNotificationsNames {
+  // Required. The resource names of the notifications to archive, at most 500.
+  // Duplicate names are ignored.
+  repeated string names = 1 [(google.api.field_behavior) = REQUIRED];
+}
+
+// Response message for UserService.BatchArchiveUserNotifications.
+message BatchArchiveUserNotificationsResponse {
+  // Number of notifications whose status changed from UNREAD to ARCHIVED by
+  // this request. Notifications that were already archived are not counted,
+  // which keeps repeated calls idempotent.
+  int32 archived_count = 1;
 }
 
 // UserWebhook is a webhook owned by a user.

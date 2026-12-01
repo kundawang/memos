@@ -91,6 +91,9 @@ const (
 	// UserServiceDeleteUserNotificationProcedure is the fully-qualified name of the UserService's
 	// DeleteUserNotification RPC.
 	UserServiceDeleteUserNotificationProcedure = "/memos.api.UserService/DeleteUserNotification"
+	// UserServiceBatchArchiveUserNotificationsProcedure is the fully-qualified name of the
+	// UserService's BatchArchiveUserNotifications RPC.
+	UserServiceBatchArchiveUserNotificationsProcedure = "/memos.api.UserService/BatchArchiveUserNotifications"
 	// UserServiceListUserWebhooksProcedure is the fully-qualified name of the UserService's
 	// ListUserWebhooks RPC.
 	UserServiceListUserWebhooksProcedure = "/memos.api.UserService/ListUserWebhooks"
@@ -194,6 +197,15 @@ type UserServiceClient interface {
 	// DeleteUserNotification permanently deletes a notification. Only the
 	// receiver may call it.
 	DeleteUserNotification(context.Context, *connect.Request[api.DeleteUserNotificationRequest]) (*connect.Response[emptypb.Empty], error)
+	// BatchArchiveUserNotifications archives a set of the caller's
+	// notifications in one atomic request. Only the receiver may call it. The
+	// target is either an explicit set of notification names or every unread
+	// notification the caller can still access. Notifications already archived
+	// are counted as unchanged, so resubmitting the same request is idempotent.
+	// In explicit mode, a name that does not exist, belongs to another user, or
+	// refers to a notification the caller can no longer access fails the whole
+	// request without updating anything.
+	BatchArchiveUserNotifications(context.Context, *connect.Request[api.BatchArchiveUserNotificationsRequest]) (*connect.Response[api.BatchArchiveUserNotificationsResponse], error)
 	// ListUserWebhooks lists a user's webhooks. Only the user may call it.
 	ListUserWebhooks(context.Context, *connect.Request[api.ListUserWebhooksRequest]) (*connect.Response[api.ListUserWebhooksResponse], error)
 	// CreateUserWebhook creates a webhook for a user. Only the user may call it.
@@ -378,6 +390,12 @@ func NewUserServiceClient(httpClient connect.HTTPClient, baseURL string, opts ..
 			connect.WithSchema(userServiceMethods.ByName("DeleteUserNotification")),
 			connect.WithClientOptions(opts...),
 		),
+		batchArchiveUserNotifications: connect.NewClient[api.BatchArchiveUserNotificationsRequest, api.BatchArchiveUserNotificationsResponse](
+			httpClient,
+			baseURL+UserServiceBatchArchiveUserNotificationsProcedure,
+			connect.WithSchema(userServiceMethods.ByName("BatchArchiveUserNotifications")),
+			connect.WithClientOptions(opts...),
+		),
 		listUserWebhooks: connect.NewClient[api.ListUserWebhooksRequest, api.ListUserWebhooksResponse](
 			httpClient,
 			baseURL+UserServiceListUserWebhooksProcedure,
@@ -461,40 +479,41 @@ func NewUserServiceClient(httpClient connect.HTTPClient, baseURL string, opts ..
 
 // userServiceClient implements UserServiceClient.
 type userServiceClient struct {
-	listUsers                   *connect.Client[api.ListUsersRequest, api.ListUsersResponse]
-	getUser                     *connect.Client[api.GetUserRequest, api.User]
-	batchGetUsers               *connect.Client[api.BatchGetUsersRequest, api.BatchGetUsersResponse]
-	createUser                  *connect.Client[api.CreateUserRequest, api.User]
-	updateUser                  *connect.Client[api.UpdateUserRequest, api.User]
-	deleteUser                  *connect.Client[api.DeleteUserRequest, emptypb.Empty]
-	listUserSettings            *connect.Client[api.ListUserSettingsRequest, api.ListUserSettingsResponse]
-	getUserSetting              *connect.Client[api.GetUserSettingRequest, api.UserSetting]
-	updateUserSetting           *connect.Client[api.UpdateUserSettingRequest, api.UserSetting]
-	listUserStats               *connect.Client[api.ListUserStatsRequest, api.ListUserStatsResponse]
-	getUserStats                *connect.Client[api.GetUserStatsRequest, api.UserStats]
-	getUserUsage                *connect.Client[api.GetUserUsageRequest, api.UserUsage]
-	listMemoViews               *connect.Client[api.ListMemoViewsRequest, api.ListMemoViewsResponse]
-	getMemoView                 *connect.Client[api.GetMemoViewRequest, api.MemoView]
-	createMemoView              *connect.Client[api.CreateMemoViewRequest, api.MemoView]
-	updateMemoView              *connect.Client[api.UpdateMemoViewRequest, api.MemoView]
-	deleteMemoView              *connect.Client[api.DeleteMemoViewRequest, emptypb.Empty]
-	reorderMemoViews            *connect.Client[api.ReorderMemoViewsRequest, api.ReorderMemoViewsResponse]
-	listUserNotifications       *connect.Client[api.ListUserNotificationsRequest, api.ListUserNotificationsResponse]
-	updateUserNotification      *connect.Client[api.UpdateUserNotificationRequest, api.UserNotification]
-	deleteUserNotification      *connect.Client[api.DeleteUserNotificationRequest, emptypb.Empty]
-	listUserWebhooks            *connect.Client[api.ListUserWebhooksRequest, api.ListUserWebhooksResponse]
-	createUserWebhook           *connect.Client[api.CreateUserWebhookRequest, api.UserWebhook]
-	updateUserWebhook           *connect.Client[api.UpdateUserWebhookRequest, api.UserWebhook]
-	deleteUserWebhook           *connect.Client[api.DeleteUserWebhookRequest, emptypb.Empty]
-	getUserWebhookSigningSecret *connect.Client[api.GetUserWebhookSigningSecretRequest, api.GetUserWebhookSigningSecretResponse]
-	listLinkedIdentities        *connect.Client[api.ListLinkedIdentitiesRequest, api.ListLinkedIdentitiesResponse]
-	getLinkedIdentity           *connect.Client[api.GetLinkedIdentityRequest, api.LinkedIdentity]
-	createLinkedIdentity        *connect.Client[api.CreateLinkedIdentityRequest, api.LinkedIdentity]
-	deleteLinkedIdentity        *connect.Client[api.DeleteLinkedIdentityRequest, emptypb.Empty]
-	listPersonalAccessTokens    *connect.Client[api.ListPersonalAccessTokensRequest, api.ListPersonalAccessTokensResponse]
-	createPersonalAccessToken   *connect.Client[api.CreatePersonalAccessTokenRequest, api.CreatePersonalAccessTokenResponse]
-	deletePersonalAccessToken   *connect.Client[api.DeletePersonalAccessTokenRequest, emptypb.Empty]
-	importMemos                 *connect.Client[api.ImportMemosRequest, api.ImportMemosResponse]
+	listUsers                     *connect.Client[api.ListUsersRequest, api.ListUsersResponse]
+	getUser                       *connect.Client[api.GetUserRequest, api.User]
+	batchGetUsers                 *connect.Client[api.BatchGetUsersRequest, api.BatchGetUsersResponse]
+	createUser                    *connect.Client[api.CreateUserRequest, api.User]
+	updateUser                    *connect.Client[api.UpdateUserRequest, api.User]
+	deleteUser                    *connect.Client[api.DeleteUserRequest, emptypb.Empty]
+	listUserSettings              *connect.Client[api.ListUserSettingsRequest, api.ListUserSettingsResponse]
+	getUserSetting                *connect.Client[api.GetUserSettingRequest, api.UserSetting]
+	updateUserSetting             *connect.Client[api.UpdateUserSettingRequest, api.UserSetting]
+	listUserStats                 *connect.Client[api.ListUserStatsRequest, api.ListUserStatsResponse]
+	getUserStats                  *connect.Client[api.GetUserStatsRequest, api.UserStats]
+	getUserUsage                  *connect.Client[api.GetUserUsageRequest, api.UserUsage]
+	listMemoViews                 *connect.Client[api.ListMemoViewsRequest, api.ListMemoViewsResponse]
+	getMemoView                   *connect.Client[api.GetMemoViewRequest, api.MemoView]
+	createMemoView                *connect.Client[api.CreateMemoViewRequest, api.MemoView]
+	updateMemoView                *connect.Client[api.UpdateMemoViewRequest, api.MemoView]
+	deleteMemoView                *connect.Client[api.DeleteMemoViewRequest, emptypb.Empty]
+	reorderMemoViews              *connect.Client[api.ReorderMemoViewsRequest, api.ReorderMemoViewsResponse]
+	listUserNotifications         *connect.Client[api.ListUserNotificationsRequest, api.ListUserNotificationsResponse]
+	updateUserNotification        *connect.Client[api.UpdateUserNotificationRequest, api.UserNotification]
+	deleteUserNotification        *connect.Client[api.DeleteUserNotificationRequest, emptypb.Empty]
+	batchArchiveUserNotifications *connect.Client[api.BatchArchiveUserNotificationsRequest, api.BatchArchiveUserNotificationsResponse]
+	listUserWebhooks              *connect.Client[api.ListUserWebhooksRequest, api.ListUserWebhooksResponse]
+	createUserWebhook             *connect.Client[api.CreateUserWebhookRequest, api.UserWebhook]
+	updateUserWebhook             *connect.Client[api.UpdateUserWebhookRequest, api.UserWebhook]
+	deleteUserWebhook             *connect.Client[api.DeleteUserWebhookRequest, emptypb.Empty]
+	getUserWebhookSigningSecret   *connect.Client[api.GetUserWebhookSigningSecretRequest, api.GetUserWebhookSigningSecretResponse]
+	listLinkedIdentities          *connect.Client[api.ListLinkedIdentitiesRequest, api.ListLinkedIdentitiesResponse]
+	getLinkedIdentity             *connect.Client[api.GetLinkedIdentityRequest, api.LinkedIdentity]
+	createLinkedIdentity          *connect.Client[api.CreateLinkedIdentityRequest, api.LinkedIdentity]
+	deleteLinkedIdentity          *connect.Client[api.DeleteLinkedIdentityRequest, emptypb.Empty]
+	listPersonalAccessTokens      *connect.Client[api.ListPersonalAccessTokensRequest, api.ListPersonalAccessTokensResponse]
+	createPersonalAccessToken     *connect.Client[api.CreatePersonalAccessTokenRequest, api.CreatePersonalAccessTokenResponse]
+	deletePersonalAccessToken     *connect.Client[api.DeletePersonalAccessTokenRequest, emptypb.Empty]
+	importMemos                   *connect.Client[api.ImportMemosRequest, api.ImportMemosResponse]
 }
 
 // ListUsers calls memos.api.UserService.ListUsers.
@@ -600,6 +619,11 @@ func (c *userServiceClient) UpdateUserNotification(ctx context.Context, req *con
 // DeleteUserNotification calls memos.api.UserService.DeleteUserNotification.
 func (c *userServiceClient) DeleteUserNotification(ctx context.Context, req *connect.Request[api.DeleteUserNotificationRequest]) (*connect.Response[emptypb.Empty], error) {
 	return c.deleteUserNotification.CallUnary(ctx, req)
+}
+
+// BatchArchiveUserNotifications calls memos.api.UserService.BatchArchiveUserNotifications.
+func (c *userServiceClient) BatchArchiveUserNotifications(ctx context.Context, req *connect.Request[api.BatchArchiveUserNotificationsRequest]) (*connect.Response[api.BatchArchiveUserNotificationsResponse], error) {
+	return c.batchArchiveUserNotifications.CallUnary(ctx, req)
 }
 
 // ListUserWebhooks calls memos.api.UserService.ListUserWebhooks.
@@ -730,6 +754,15 @@ type UserServiceHandler interface {
 	// DeleteUserNotification permanently deletes a notification. Only the
 	// receiver may call it.
 	DeleteUserNotification(context.Context, *connect.Request[api.DeleteUserNotificationRequest]) (*connect.Response[emptypb.Empty], error)
+	// BatchArchiveUserNotifications archives a set of the caller's
+	// notifications in one atomic request. Only the receiver may call it. The
+	// target is either an explicit set of notification names or every unread
+	// notification the caller can still access. Notifications already archived
+	// are counted as unchanged, so resubmitting the same request is idempotent.
+	// In explicit mode, a name that does not exist, belongs to another user, or
+	// refers to a notification the caller can no longer access fails the whole
+	// request without updating anything.
+	BatchArchiveUserNotifications(context.Context, *connect.Request[api.BatchArchiveUserNotificationsRequest]) (*connect.Response[api.BatchArchiveUserNotificationsResponse], error)
 	// ListUserWebhooks lists a user's webhooks. Only the user may call it.
 	ListUserWebhooks(context.Context, *connect.Request[api.ListUserWebhooksRequest]) (*connect.Response[api.ListUserWebhooksResponse], error)
 	// CreateUserWebhook creates a webhook for a user. Only the user may call it.
@@ -910,6 +943,12 @@ func NewUserServiceHandler(svc UserServiceHandler, opts ...connect.HandlerOption
 		connect.WithSchema(userServiceMethods.ByName("DeleteUserNotification")),
 		connect.WithHandlerOptions(opts...),
 	)
+	userServiceBatchArchiveUserNotificationsHandler := connect.NewUnaryHandler(
+		UserServiceBatchArchiveUserNotificationsProcedure,
+		svc.BatchArchiveUserNotifications,
+		connect.WithSchema(userServiceMethods.ByName("BatchArchiveUserNotifications")),
+		connect.WithHandlerOptions(opts...),
+	)
 	userServiceListUserWebhooksHandler := connect.NewUnaryHandler(
 		UserServiceListUserWebhooksProcedure,
 		svc.ListUserWebhooks,
@@ -1032,6 +1071,8 @@ func NewUserServiceHandler(svc UserServiceHandler, opts ...connect.HandlerOption
 			userServiceUpdateUserNotificationHandler.ServeHTTP(w, r)
 		case UserServiceDeleteUserNotificationProcedure:
 			userServiceDeleteUserNotificationHandler.ServeHTTP(w, r)
+		case UserServiceBatchArchiveUserNotificationsProcedure:
+			userServiceBatchArchiveUserNotificationsHandler.ServeHTTP(w, r)
 		case UserServiceListUserWebhooksProcedure:
 			userServiceListUserWebhooksHandler.ServeHTTP(w, r)
 		case UserServiceCreateUserWebhookProcedure:
@@ -1149,6 +1190,10 @@ func (UnimplementedUserServiceHandler) UpdateUserNotification(context.Context, *
 
 func (UnimplementedUserServiceHandler) DeleteUserNotification(context.Context, *connect.Request[api.DeleteUserNotificationRequest]) (*connect.Response[emptypb.Empty], error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("memos.api.UserService.DeleteUserNotification is not implemented"))
+}
+
+func (UnimplementedUserServiceHandler) BatchArchiveUserNotifications(context.Context, *connect.Request[api.BatchArchiveUserNotificationsRequest]) (*connect.Response[api.BatchArchiveUserNotificationsResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("memos.api.UserService.BatchArchiveUserNotifications is not implemented"))
 }
 
 func (UnimplementedUserServiceHandler) ListUserWebhooks(context.Context, *connect.Request[api.ListUserWebhooksRequest]) (*connect.Response[api.ListUserWebhooksResponse], error) {

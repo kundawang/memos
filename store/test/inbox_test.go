@@ -611,3 +611,73 @@ func TestInboxMultipleReceivers(t *testing.T) {
 
 	ts.Close()
 }
+
+func TestInboxArchiveInboxes(t *testing.T) {
+	t.Parallel()
+	ctx := context.Background()
+	ts := NewTestingStore(ctx, t)
+	user1, err := createTestingHostUser(ctx, ts)
+	require.NoError(t, err)
+	user2, err := createTestingUserWithRole(ctx, ts, "archive-user2", store.RoleUser)
+	require.NoError(t, err)
+
+	createInbox := func(receiverID int32, status store.InboxStatus) *store.Inbox {
+		inbox, err := ts.CreateInbox(ctx, &store.Inbox{
+			SenderID:   0,
+			ReceiverID: receiverID,
+			Status:     status,
+			Message:    &storepb.InboxMessage{Type: storepb.InboxMessage_MEMO_COMMENT},
+		})
+		require.NoError(t, err)
+		return inbox
+	}
+
+	unread1 := createInbox(user1.ID, store.UNREAD)
+	unread2 := createInbox(user1.ID, store.UNREAD)
+	alreadyArchived := createInbox(user1.ID, store.ARCHIVED)
+	otherUserInbox := createInbox(user2.ID, store.UNREAD)
+
+	// Only unread rows in the ID set and owned by the receiver change; the
+	// count excludes the already archived row.
+	changed, err := ts.ArchiveInboxes(ctx, &store.ArchiveInboxes{
+		ReceiverID: user1.ID,
+		IDs:        []int32{unread1.ID, unread2.ID, alreadyArchived.ID},
+	})
+	require.NoError(t, err)
+	require.Equal(t, int32(2), changed)
+
+	for _, id := range []int32{unread1.ID, unread2.ID, alreadyArchived.ID} {
+		inboxes, err := ts.ListInboxes(ctx, &store.FindInbox{ID: &id})
+		require.NoError(t, err)
+		require.Len(t, inboxes, 1)
+		require.Equal(t, store.ARCHIVED, inboxes[0].Status)
+	}
+
+	// Re-running is idempotent: no rows change.
+	changed, err = ts.ArchiveInboxes(ctx, &store.ArchiveInboxes{
+		ReceiverID: user1.ID,
+		IDs:        []int32{unread1.ID, unread2.ID, alreadyArchived.ID},
+	})
+	require.NoError(t, err)
+	require.Equal(t, int32(0), changed)
+
+	// The receiver scope prevents touching another user's row even when its ID
+	// is included.
+	changed, err = ts.ArchiveInboxes(ctx, &store.ArchiveInboxes{
+		ReceiverID: user1.ID,
+		IDs:        []int32{otherUserInbox.ID},
+	})
+	require.NoError(t, err)
+	require.Equal(t, int32(0), changed)
+	inboxes, err := ts.ListInboxes(ctx, &store.FindInbox{ID: &otherUserInbox.ID})
+	require.NoError(t, err)
+	require.Len(t, inboxes, 1)
+	require.Equal(t, store.UNREAD, inboxes[0].Status)
+
+	// Empty input is a no-op rather than an error.
+	changed, err = ts.ArchiveInboxes(ctx, &store.ArchiveInboxes{ReceiverID: user1.ID})
+	require.NoError(t, err)
+	require.Equal(t, int32(0), changed)
+
+	ts.Close()
+}

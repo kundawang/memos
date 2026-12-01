@@ -325,6 +325,14 @@ func (s *ConnectServiceHandler) DeleteUserNotification(ctx context.Context, req 
 	return connect.NewResponse(resp), nil
 }
 
+func (s *ConnectServiceHandler) BatchArchiveUserNotifications(ctx context.Context, req *connect.Request[apipb.BatchArchiveUserNotificationsRequest]) (*connect.Response[apipb.BatchArchiveUserNotificationsResponse], error) {
+	resp, err := s.APIService.BatchArchiveUserNotifications(ctx, req.Msg)
+	if err != nil {
+		return nil, convertGRPCError(err)
+	}
+	return connect.NewResponse(resp), nil
+}
+
 // ListMemoViews lists the saved memo views owned by a user.
 func (s *ConnectServiceHandler) ListMemoViews(ctx context.Context, req *connect.Request[apipb.ListMemoViewsRequest]) (*connect.Response[apipb.ListMemoViewsResponse], error) {
 	resp, err := s.APIService.ListMemoViews(ctx, req.Msg)

@@ -116,6 +116,7 @@ type Driver interface {
 	CreateInbox(ctx context.Context, create *Inbox) (*Inbox, error)
 	ListInboxes(ctx context.Context, find *FindInbox) ([]*Inbox, error)
 	UpdateInbox(ctx context.Context, update *UpdateInbox) (*Inbox, error)
+	ArchiveInboxes(ctx context.Context, archive *ArchiveInboxes) (int32, error)
 	DeleteInbox(ctx context.Context, delete *DeleteInbox) error
 
 	// Reaction model related methods.

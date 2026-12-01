@@ -54,6 +54,16 @@ type DeleteInbox struct {
 	ID int32
 }
 
+// ArchiveInboxes archives a set of inbox items in one statement. The update is
+// scoped to a single receiver so a caller can never touch another user's
+// notifications.
+type ArchiveInboxes struct {
+	// ReceiverID limits the update to notifications delivered to this user.
+	ReceiverID int32
+	// IDs are the inbox rows to archive. Must be non-empty.
+	IDs []int32
+}
+
 // CreateInbox creates a new inbox notification.
 func (s *Store) CreateInbox(ctx context.Context, create *Inbox) (*Inbox, error) {
 	return s.driver.CreateInbox(ctx, create)
@@ -67,6 +77,14 @@ func (s *Store) ListInboxes(ctx context.Context, find *FindInbox) ([]*Inbox, err
 // UpdateInbox updates an existing inbox item.
 func (s *Store) UpdateInbox(ctx context.Context, update *UpdateInbox) (*Inbox, error) {
 	return s.driver.UpdateInbox(ctx, update)
+}
+
+// ArchiveInboxes sets the matching inboxes to ARCHIVED in one statement and
+// returns the number of rows whose status actually changed. Rows already
+// archived are excluded from both the update and the count, which makes
+// repeated calls idempotent.
+func (s *Store) ArchiveInboxes(ctx context.Context, archive *ArchiveInboxes) (int32, error) {
+	return s.driver.ArchiveInboxes(ctx, archive)
 }
 
 // DeleteInbox permanently removes an inbox item.

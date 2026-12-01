@@ -149,3 +149,22 @@ func (d *DB) DeleteInbox(ctx context.Context, delete *store.DeleteInbox) error {
 	}
 	return nil
 }
+
+func (d *DB) ArchiveInboxes(ctx context.Context, archive *store.ArchiveInboxes) (int32, error) {
+	if len(archive.IDs) == 0 {
+		return 0, nil
+	}
+	placeholders, args := deleteUserInClause(3, archive.IDs)
+	query := "UPDATE inbox SET status = " + placeholder(1) + " WHERE receiver_id = " + placeholder(2) + " AND id IN " + placeholders + " AND status <> " + placeholder(len(args)+3)
+	queryArgs := append([]any{store.ARCHIVED.String(), archive.ReceiverID}, args...)
+	queryArgs = append(queryArgs, store.ARCHIVED.String())
+	result, err := d.db.ExecContext(ctx, query, queryArgs...)
+	if err != nil {
+		return 0, errors.Wrap(err, "failed to archive inboxes")
+	}
+	affected, err := result.RowsAffected()
+	if err != nil {
+		return 0, errors.Wrap(err, "failed to count archived inboxes")
+	}
+	return int32(affected), nil
+}

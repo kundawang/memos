@@ -20,40 +20,41 @@ import (
 const _ = grpc.SupportPackageIsVersion9
 
 const (
-	UserService_ListUsers_FullMethodName                   = "/memos.api.UserService/ListUsers"
-	UserService_GetUser_FullMethodName                     = "/memos.api.UserService/GetUser"
-	UserService_BatchGetUsers_FullMethodName               = "/memos.api.UserService/BatchGetUsers"
-	UserService_CreateUser_FullMethodName                  = "/memos.api.UserService/CreateUser"
-	UserService_UpdateUser_FullMethodName                  = "/memos.api.UserService/UpdateUser"
-	UserService_DeleteUser_FullMethodName                  = "/memos.api.UserService/DeleteUser"
-	UserService_ListUserSettings_FullMethodName            = "/memos.api.UserService/ListUserSettings"
-	UserService_GetUserSetting_FullMethodName              = "/memos.api.UserService/GetUserSetting"
-	UserService_UpdateUserSetting_FullMethodName           = "/memos.api.UserService/UpdateUserSetting"
-	UserService_ListUserStats_FullMethodName               = "/memos.api.UserService/ListUserStats"
-	UserService_GetUserStats_FullMethodName                = "/memos.api.UserService/GetUserStats"
-	UserService_GetUserUsage_FullMethodName                = "/memos.api.UserService/GetUserUsage"
-	UserService_ListMemoViews_FullMethodName               = "/memos.api.UserService/ListMemoViews"
-	UserService_GetMemoView_FullMethodName                 = "/memos.api.UserService/GetMemoView"
-	UserService_CreateMemoView_FullMethodName              = "/memos.api.UserService/CreateMemoView"
-	UserService_UpdateMemoView_FullMethodName              = "/memos.api.UserService/UpdateMemoView"
-	UserService_DeleteMemoView_FullMethodName              = "/memos.api.UserService/DeleteMemoView"
-	UserService_ReorderMemoViews_FullMethodName            = "/memos.api.UserService/ReorderMemoViews"
-	UserService_ListUserNotifications_FullMethodName       = "/memos.api.UserService/ListUserNotifications"
-	UserService_UpdateUserNotification_FullMethodName      = "/memos.api.UserService/UpdateUserNotification"
-	UserService_DeleteUserNotification_FullMethodName      = "/memos.api.UserService/DeleteUserNotification"
-	UserService_ListUserWebhooks_FullMethodName            = "/memos.api.UserService/ListUserWebhooks"
-	UserService_CreateUserWebhook_FullMethodName           = "/memos.api.UserService/CreateUserWebhook"
-	UserService_UpdateUserWebhook_FullMethodName           = "/memos.api.UserService/UpdateUserWebhook"
-	UserService_DeleteUserWebhook_FullMethodName           = "/memos.api.UserService/DeleteUserWebhook"
-	UserService_GetUserWebhookSigningSecret_FullMethodName = "/memos.api.UserService/GetUserWebhookSigningSecret"
-	UserService_ListLinkedIdentities_FullMethodName        = "/memos.api.UserService/ListLinkedIdentities"
-	UserService_GetLinkedIdentity_FullMethodName           = "/memos.api.UserService/GetLinkedIdentity"
-	UserService_CreateLinkedIdentity_FullMethodName        = "/memos.api.UserService/CreateLinkedIdentity"
-	UserService_DeleteLinkedIdentity_FullMethodName        = "/memos.api.UserService/DeleteLinkedIdentity"
-	UserService_ListPersonalAccessTokens_FullMethodName    = "/memos.api.UserService/ListPersonalAccessTokens"
-	UserService_CreatePersonalAccessToken_FullMethodName   = "/memos.api.UserService/CreatePersonalAccessToken"
-	UserService_DeletePersonalAccessToken_FullMethodName   = "/memos.api.UserService/DeletePersonalAccessToken"
-	UserService_ImportMemos_FullMethodName                 = "/memos.api.UserService/ImportMemos"
+	UserService_ListUsers_FullMethodName                     = "/memos.api.UserService/ListUsers"
+	UserService_GetUser_FullMethodName                       = "/memos.api.UserService/GetUser"
+	UserService_BatchGetUsers_FullMethodName                 = "/memos.api.UserService/BatchGetUsers"
+	UserService_CreateUser_FullMethodName                    = "/memos.api.UserService/CreateUser"
+	UserService_UpdateUser_FullMethodName                    = "/memos.api.UserService/UpdateUser"
+	UserService_DeleteUser_FullMethodName                    = "/memos.api.UserService/DeleteUser"
+	UserService_ListUserSettings_FullMethodName              = "/memos.api.UserService/ListUserSettings"
+	UserService_GetUserSetting_FullMethodName                = "/memos.api.UserService/GetUserSetting"
+	UserService_UpdateUserSetting_FullMethodName             = "/memos.api.UserService/UpdateUserSetting"
+	UserService_ListUserStats_FullMethodName                 = "/memos.api.UserService/ListUserStats"
+	UserService_GetUserStats_FullMethodName                  = "/memos.api.UserService/GetUserStats"
+	UserService_GetUserUsage_FullMethodName                  = "/memos.api.UserService/GetUserUsage"
+	UserService_ListMemoViews_FullMethodName                 = "/memos.api.UserService/ListMemoViews"
+	UserService_GetMemoView_FullMethodName                   = "/memos.api.UserService/GetMemoView"
+	UserService_CreateMemoView_FullMethodName                = "/memos.api.UserService/CreateMemoView"
+	UserService_UpdateMemoView_FullMethodName                = "/memos.api.UserService/UpdateMemoView"
+	UserService_DeleteMemoView_FullMethodName                = "/memos.api.UserService/DeleteMemoView"
+	UserService_ReorderMemoViews_FullMethodName              = "/memos.api.UserService/ReorderMemoViews"
+	UserService_ListUserNotifications_FullMethodName         = "/memos.api.UserService/ListUserNotifications"
+	UserService_UpdateUserNotification_FullMethodName        = "/memos.api.UserService/UpdateUserNotification"
+	UserService_DeleteUserNotification_FullMethodName        = "/memos.api.UserService/DeleteUserNotification"
+	UserService_BatchArchiveUserNotifications_FullMethodName = "/memos.api.UserService/BatchArchiveUserNotifications"
+	UserService_ListUserWebhooks_FullMethodName              = "/memos.api.UserService/ListUserWebhooks"
+	UserService_CreateUserWebhook_FullMethodName             = "/memos.api.UserService/CreateUserWebhook"
+	UserService_UpdateUserWebhook_FullMethodName             = "/memos.api.UserService/UpdateUserWebhook"
+	UserService_DeleteUserWebhook_FullMethodName             = "/memos.api.UserService/DeleteUserWebhook"
+	UserService_GetUserWebhookSigningSecret_FullMethodName   = "/memos.api.UserService/GetUserWebhookSigningSecret"
+	UserService_ListLinkedIdentities_FullMethodName          = "/memos.api.UserService/ListLinkedIdentities"
+	UserService_GetLinkedIdentity_FullMethodName             = "/memos.api.UserService/GetLinkedIdentity"
+	UserService_CreateLinkedIdentity_FullMethodName          = "/memos.api.UserService/CreateLinkedIdentity"
+	UserService_DeleteLinkedIdentity_FullMethodName          = "/memos.api.UserService/DeleteLinkedIdentity"
+	UserService_ListPersonalAccessTokens_FullMethodName      = "/memos.api.UserService/ListPersonalAccessTokens"
+	UserService_CreatePersonalAccessToken_FullMethodName     = "/memos.api.UserService/CreatePersonalAccessToken"
+	UserService_DeletePersonalAccessToken_FullMethodName     = "/memos.api.UserService/DeletePersonalAccessToken"
+	UserService_ImportMemos_FullMethodName                   = "/memos.api.UserService/ImportMemos"
 )
 
 // UserServiceClient is the client API for UserService service.
@@ -125,6 +126,15 @@ type UserServiceClient interface {
 	// DeleteUserNotification permanently deletes a notification. Only the
 	// receiver may call it.
 	DeleteUserNotification(ctx context.Context, in *DeleteUserNotificationRequest, opts ...grpc.CallOption) (*emptypb.Empty, error)
+	// BatchArchiveUserNotifications archives a set of the caller's
+	// notifications in one atomic request. Only the receiver may call it. The
+	// target is either an explicit set of notification names or every unread
+	// notification the caller can still access. Notifications already archived
+	// are counted as unchanged, so resubmitting the same request is idempotent.
+	// In explicit mode, a name that does not exist, belongs to another user, or
+	// refers to a notification the caller can no longer access fails the whole
+	// request without updating anything.
+	BatchArchiveUserNotifications(ctx context.Context, in *BatchArchiveUserNotificationsRequest, opts ...grpc.CallOption) (*BatchArchiveUserNotificationsResponse, error)
 	// ListUserWebhooks lists a user's webhooks. Only the user may call it.
 	ListUserWebhooks(ctx context.Context, in *ListUserWebhooksRequest, opts ...grpc.CallOption) (*ListUserWebhooksResponse, error)
 	// CreateUserWebhook creates a webhook for a user. Only the user may call it.
@@ -390,6 +400,16 @@ func (c *userServiceClient) DeleteUserNotification(ctx context.Context, in *Dele
 	return out, nil
 }
 
+func (c *userServiceClient) BatchArchiveUserNotifications(ctx context.Context, in *BatchArchiveUserNotificationsRequest, opts ...grpc.CallOption) (*BatchArchiveUserNotificationsResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(BatchArchiveUserNotificationsResponse)
+	err := c.cc.Invoke(ctx, UserService_BatchArchiveUserNotifications_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 func (c *userServiceClient) ListUserWebhooks(ctx context.Context, in *ListUserWebhooksRequest, opts ...grpc.CallOption) (*ListUserWebhooksResponse, error) {
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
 	out := new(ListUserWebhooksResponse)
@@ -589,6 +609,15 @@ type UserServiceServer interface {
 	// DeleteUserNotification permanently deletes a notification. Only the
 	// receiver may call it.
 	DeleteUserNotification(context.Context, *DeleteUserNotificationRequest) (*emptypb.Empty, error)
+	// BatchArchiveUserNotifications archives a set of the caller's
+	// notifications in one atomic request. Only the receiver may call it. The
+	// target is either an explicit set of notification names or every unread
+	// notification the caller can still access. Notifications already archived
+	// are counted as unchanged, so resubmitting the same request is idempotent.
+	// In explicit mode, a name that does not exist, belongs to another user, or
+	// refers to a notification the caller can no longer access fails the whole
+	// request without updating anything.
+	BatchArchiveUserNotifications(context.Context, *BatchArchiveUserNotificationsRequest) (*BatchArchiveUserNotificationsResponse, error)
 	// ListUserWebhooks lists a user's webhooks. Only the user may call it.
 	ListUserWebhooks(context.Context, *ListUserWebhooksRequest) (*ListUserWebhooksResponse, error)
 	// CreateUserWebhook creates a webhook for a user. Only the user may call it.
@@ -706,6 +735,9 @@ func (UnimplementedUserServiceServer) UpdateUserNotification(context.Context, *U
 }
 func (UnimplementedUserServiceServer) DeleteUserNotification(context.Context, *DeleteUserNotificationRequest) (*emptypb.Empty, error) {
 	return nil, status.Error(codes.Unimplemented, "method DeleteUserNotification not implemented")
+}
+func (UnimplementedUserServiceServer) BatchArchiveUserNotifications(context.Context, *BatchArchiveUserNotificationsRequest) (*BatchArchiveUserNotificationsResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method BatchArchiveUserNotifications not implemented")
 }
 func (UnimplementedUserServiceServer) ListUserWebhooks(context.Context, *ListUserWebhooksRequest) (*ListUserWebhooksResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method ListUserWebhooks not implemented")
@@ -1145,6 +1177,24 @@ func _UserService_DeleteUserNotification_Handler(srv interface{}, ctx context.Co
 	return interceptor(ctx, in, info, handler)
 }
 
+func _UserService_BatchArchiveUserNotifications_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(BatchArchiveUserNotificationsRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(UserServiceServer).BatchArchiveUserNotifications(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: UserService_BatchArchiveUserNotifications_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(UserServiceServer).BatchArchiveUserNotifications(ctx, req.(*BatchArchiveUserNotificationsRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 func _UserService_ListUserWebhooks_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
 	in := new(ListUserWebhooksRequest)
 	if err := dec(in); err != nil {
@@ -1469,6 +1519,10 @@ var UserService_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "DeleteUserNotification",
 			Handler:    _UserService_DeleteUserNotification_Handler,
+		},
+		{
+			MethodName: "BatchArchiveUserNotifications",
+			Handler:    _UserService_BatchArchiveUserNotifications_Handler,
 		},
 		{
 			MethodName: "ListUserWebhooks",

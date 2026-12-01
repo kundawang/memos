@@ -1,12 +1,15 @@
 import { timestampDate } from "@bufbuild/protobuf/wkt";
 import { sortBy } from "lodash-es";
-import { BellIcon } from "lucide-react";
+import { BellIcon, CheckCheckIcon } from "lucide-react";
+import { Button } from "@usememos/ui";
 import MemoCommentMessage from "@/components/Inbox/MemoCommentMessage";
 import MemoMentionMessage from "@/components/Inbox/MemoMentionMessage";
 import SpaceInvitationMessage from "@/components/Inbox/SpaceInvitationMessage";
 import Placeholder from "@/components/Placeholder";
 import { useAppSidebar } from "@/contexts/AppSidebarContext";
-import { useNotifications } from "@/hooks/useUserQueries";
+import { useBatchArchiveNotifications, useNotifications } from "@/hooks/useUserQueries";
+import { handleError } from "@/lib/error";
+import { showErrorToast, toast } from "@/lib/toast";
 import { UserNotification, UserNotification_Status, UserNotification_Type } from "@/types/proto/api/user_service_pb";
 import { useTranslate } from "@/utils/i18n";
 
@@ -16,6 +19,7 @@ const Inboxes = () => {
 
   // Fetch notifications with React Query
   const { data: fetchedNotifications = [] } = useNotifications();
+  const batchArchiveNotifications = useBatchArchiveNotifications();
 
   const allNotifications = sortBy(fetchedNotifications, (notification: UserNotification) => {
     return -((notification.createTime ? timestampDate(notification.createTime) : undefined)?.getTime() || 0);
@@ -27,7 +31,21 @@ const Inboxes = () => {
     return true;
   });
 
-  const unreadCount = allNotifications.filter((n) => n.status === UserNotification_Status.UNREAD).length;
+  const unreadCount = allNotifications.filter((notification) => notification.status === UserNotification_Status.UNREAD).length;
+
+  const handleArchiveAllUnread = async () => {
+    try {
+      const archivedCount = await batchArchiveNotifications.mutateAsync();
+      if (archivedCount === 0) {
+        toast.add({ title: t("inbox.batch-archive-none"), type: "success" });
+        return;
+      }
+      toast.add({ title: t("inbox.batch-archived-successfully", { count: archivedCount }), type: "success" });
+    } catch (error) {
+      handleError(error, showErrorToast, { context: "Batch archive notifications" });
+    }
+  };
+
   return (
     <section className="@container w-full max-w-5xl min-h-full flex flex-col justify-start items-center sm:pt-3 md:pt-6 pb-8">
       <div className="w-full px-4 sm:px-6">
@@ -42,6 +60,18 @@ const Inboxes = () => {
                   <span className="ml-1 px-2 py-0.5 mu-label-sm rounded-full bg-mu-primary text-mu-on-primary">{unreadCount}</span>
                 )}
               </div>
+              {unreadCount > 0 && (
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  icon={<CheckCheckIcon className="mu-icon-sm" />}
+                  loading={batchArchiveNotifications.isPending}
+                  loadingLabel={t("inbox.batch-archive-unread")}
+                  onClick={handleArchiveAllUnread}
+                >
+                  {t("inbox.batch-archive-unread")}
+                </Button>
+              )}
             </div>
           </div>
 

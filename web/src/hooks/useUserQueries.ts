@@ -6,6 +6,7 @@ import useCurrentUser from "@/hooks/useCurrentUser";
 import { buildUserSettingName, userNamePrefix } from "@/lib/resource-names";
 import { mergeTagCounts } from "@/lib/tag";
 import {
+  BatchArchiveUserNotificationsNamesSchema,
   type ListUserStatsRequest,
   ListUserStatsRequestSchema,
   User,
@@ -155,6 +156,36 @@ export function useArchiveNotification() {
       updateCachedNotifications(queryClient, (notifications) =>
         notifications.map((notification) => (notification.name === updated.name ? updated : notification)),
       );
+      void queryClient.invalidateQueries({ queryKey: userKeys.notifications() });
+    },
+  });
+}
+
+/**
+ * Archives several notifications in one atomic request. Pass an explicit list
+ * of names, or nothing to archive every notification the current user has not
+ * read. The server reports how many rows actually changed, so callers can show
+ * the result of repeated clicks without overcounting.
+ */
+export function useBatchArchiveNotifications() {
+  const queryClient = useQueryClient();
+  const currentUser = useCurrentUser();
+
+  return useMutation({
+    mutationFn: async (names?: string[]) => {
+      if (!currentUser?.name) {
+        throw new Error("current user is required to archive notifications");
+      }
+      const response = await userServiceClient.batchArchiveUserNotifications({
+        parent: currentUser.name,
+        target:
+          names === undefined
+            ? { case: "allUnread", value: true }
+            : { case: "names", value: create(BatchArchiveUserNotificationsNamesSchema, { names }) },
+      });
+      return response.archivedCount;
+    },
+    onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: userKeys.notifications() });
     },
   });

@@ -401,8 +401,17 @@ type SuggestTagsRequest struct {
 	// The current Markdown draft, up to 64 KiB.
 	Content string `protobuf:"bytes,1,opt,name=content,proto3" json:"content,omitempty"`
 	// Optional vocabulary to prefer. Supply up to 64 tag values without the leading hash, each at most 256 bytes.
-	// Values that are not valid tags are ignored.
+	// Values that are not valid tags are ignored. A non-empty list keeps the explicit client-supplied
+	// vocabulary behavior; the server-derived candidate mode is not used even when use_my_tags is set.
 	CandidateTags []string `protobuf:"bytes,2,rep,name=candidate_tags,json=candidateTags,proto3" json:"candidate_tags,omitempty"`
+	// Optional. When true and candidate_tags is empty, the server derives the vocabulary from tags of
+	// memos the authenticated caller can actually read: their own memos, PUBLIC and PROTECTED memos, and
+	// memos in Spaces where they have an active membership. Tags are merged across memos, ranked by
+	// relevance to the draft and then usage frequency, and trimmed to a fixed count and token budget.
+	// Tags already in the draft and values the tag grammar rejects are excluded. The model may still
+	// return a reasonable new tag. Defaults to false, preserving the behavior of sending only the
+	// explicit candidate_tags list, which may itself be empty.
+	UseMyTags     bool `protobuf:"varint,3,opt,name=use_my_tags,json=useMyTags,proto3" json:"use_my_tags,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -449,6 +458,13 @@ func (x *SuggestTagsRequest) GetCandidateTags() []string {
 		return x.CandidateTags
 	}
 	return nil
+}
+
+func (x *SuggestTagsRequest) GetUseMyTags() bool {
+	if x != nil {
+		return x.UseMyTags
+	}
+	return false
 }
 
 // Response message for AIService.SuggestTags.
@@ -717,10 +733,11 @@ const file_api_ai_service_proto_rawDesc = "" +
 	"\vprovider_id\x18\x01 \x01(\tB\x03\xe0A\x02R\n" +
 	"providerId\"6\n" +
 	"\x1cListAIProviderModelsResponse\x12\x16\n" +
-	"\x06models\x18\x01 \x03(\tR\x06models\"_\n" +
+	"\x06models\x18\x01 \x03(\tR\x06models\"\x84\x01\n" +
 	"\x12SuggestTagsRequest\x12\x1d\n" +
 	"\acontent\x18\x01 \x01(\tB\x03\xe0A\x02R\acontent\x12*\n" +
-	"\x0ecandidate_tags\x18\x02 \x03(\tB\x03\xe0A\x01R\rcandidateTags\")\n" +
+	"\x0ecandidate_tags\x18\x02 \x03(\tB\x03\xe0A\x01R\rcandidateTags\x12#\n" +
+	"\vuse_my_tags\x18\x03 \x01(\bB\x03\xe0A\x01R\tuseMyTags\")\n" +
 	"\x13SuggestTagsResponse\x12\x12\n" +
 	"\x04tags\x18\x01 \x03(\tR\x04tags\"M\n" +
 	"\x11TranscribeRequest\x128\n" +

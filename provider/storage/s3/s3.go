@@ -19,35 +19,19 @@ import (
 	"github.com/pkg/errors"
 
 	storepb "github.com/usememos/memos/proto/gen/store"
+	"github.com/usememos/memos/provider/storage/objectio"
 )
 
 // ErrRangeNotSatisfiable reports a ranged read whose byte range falls outside
 // the object, so HTTP handlers can answer 416 instead of 500.
-var ErrRangeNotSatisfiable = errors.New("requested range not satisfiable")
+var ErrRangeNotSatisfiable = objectio.ErrRangeNotSatisfiable
 
 // RangeNotSatisfiableError carries response metadata for an unsatisfied range.
-type RangeNotSatisfiableError struct {
-	ContentRange string
-}
-
-func (*RangeNotSatisfiableError) Error() string {
-	return ErrRangeNotSatisfiable.Error()
-}
-
-func (*RangeNotSatisfiableError) Unwrap() error {
-	return ErrRangeNotSatisfiable
-}
+type RangeNotSatisfiableError = objectio.RangeNotSatisfiableError
 
 // ObjectStream is object content with the metadata needed to answer HTTP
 // range requests.
-type ObjectStream struct {
-	Body io.ReadCloser
-	// ContentLength is the number of bytes in Body, or -1 when unknown.
-	ContentLength int64
-	// ContentRange echoes the backend's Content-Range header for partial reads;
-	// empty when the whole object is returned.
-	ContentRange string
-}
+type ObjectStream = objectio.ObjectStream
 
 // Driver stores attachment objects in an S3-compatible object store.
 type Driver struct {

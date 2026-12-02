@@ -94,6 +94,8 @@ enum StorageType {
   STORAGE_TYPE_LOCAL = 2;
   // S3 stores attachment content in an S3-compatible object store.
   STORAGE_TYPE_S3 = 3;
+  // WEBDAV stores attachment content on a WebDAV-accessible remote server.
+  STORAGE_TYPE_WEBDAV = 4;
 }
 
 // Storage is a configured attachment storage instance.
@@ -106,6 +108,7 @@ message Storage {
 
   oneof config {
     StorageS3Config s3_config = 4;
+    StorageWebDAVConfig webdav_config = 5;
   }
 }
 
@@ -119,6 +122,8 @@ message InstanceStorageSetting {
     LOCAL = 2;
     // STORAGE_TYPE_S3 is the S3 storage type.
     S3 = 3;
+    // WEBDAV is the WebDAV storage type.
+    WEBDAV = 4;
   }
   // Legacy compatibility field. New code uses default_storage_id.
   StorageType storage_type = 1;
@@ -146,6 +151,25 @@ message StorageS3Config {
   // to the S3 endpoint. Only enable this for trusted endpoints that use a self-signed
   // certificate; it removes protection against man-in-the-middle attacks.
   bool insecure_skip_tls_verify = 7;
+}
+
+// StorageWebDAVConfig addresses a collection on a WebDAV server. Every object
+// path is joined under root_path by the server; clients never supply an
+// absolute path, so a filename cannot escape the configured root.
+message StorageWebDAVConfig {
+  // endpoint is the base URL of the WebDAV server, e.g. https://dav.example.com.
+  string endpoint = 1;
+  // root_path is the server-side collection all attachment paths are joined
+  // under, e.g. memos/attachments. It must stay within endpoint.
+  string root_path = 2;
+  // username for HTTP basic authentication. Empty means anonymous access.
+  string username = 3;
+  // password is write-only at the API layer; an empty update keeps the stored one.
+  string password = 4;
+  // insecure_skip_tls_verify disables TLS certificate verification when connecting
+  // to the WebDAV endpoint. Only enable this for trusted endpoints that use a
+  // self-signed certificate; it removes protection against man-in-the-middle attacks.
+  bool insecure_skip_tls_verify = 5;
 }
 
 message InstanceTagMetadata {

@@ -7,19 +7,21 @@ import (
 	"github.com/pkg/errors"
 
 	storepb "github.com/usememos/memos/proto/gen/store"
+	"github.com/usememos/memos/provider/storage/objectio"
 	"github.com/usememos/memos/provider/storage/s3"
+	"github.com/usememos/memos/provider/storage/webdav"
 )
 
 // ErrRangeNotSatisfiable reports a ranged read whose byte range falls outside
 // the object, so HTTP handlers can answer 416 instead of 500.
-var ErrRangeNotSatisfiable = s3.ErrRangeNotSatisfiable
+var ErrRangeNotSatisfiable = objectio.ErrRangeNotSatisfiable
 
 // RangeNotSatisfiableError carries response metadata for an unsatisfied range.
-type RangeNotSatisfiableError = s3.RangeNotSatisfiableError
+type RangeNotSatisfiableError = objectio.RangeNotSatisfiableError
 
 // ObjectStream is object content with the metadata needed to answer HTTP
 // range requests. Aliased so driver consumers never import a concrete backend.
-type ObjectStream = s3.ObjectStream
+type ObjectStream = objectio.ObjectStream
 
 // Driver provides object operations for a configured attachment storage.
 type Driver interface {
@@ -43,6 +45,11 @@ func NewDriver(ctx context.Context, configuredStorage *storepb.Storage) (Driver,
 			return nil, errors.Errorf("S3 config is missing for storage %q", configuredStorage.Id)
 		}
 		return s3.NewDriver(ctx, configuredStorage.GetS3Config())
+	case storepb.StorageType_STORAGE_TYPE_WEBDAV:
+		if configuredStorage.GetWebdavConfig() == nil {
+			return nil, errors.Errorf("WebDAV config is missing for storage %q", configuredStorage.Id)
+		}
+		return webdav.NewDriver(ctx, configuredStorage.GetWebdavConfig())
 	default:
 		return nil, errors.Errorf("storage %q has unsupported driver type %s", configuredStorage.Id, configuredStorage.Type.String())
 	}

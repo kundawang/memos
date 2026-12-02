@@ -299,46 +299,86 @@ func (s *Store) deleteAttachmentStorageImpl(ctx context.Context, attachment *Att
 		}(); err != nil {
 			return err
 		}
-	} else if attachment.StorageType == storepb.AttachmentStorageType_S3 {
+	} else if attachment.StorageType == storepb.AttachmentStorageType_S3 || attachment.StorageType == storepb.AttachmentStorageType_WEBDAV {
 		if err := func() error {
-			s3ObjectPayload := attachment.Payload.GetS3Object()
-			if s3ObjectPayload == nil {
-				return errors.Errorf("No s3 object found")
+			if attachment.StorageType == storepb.AttachmentStorageType_S3 {
+				return s.deleteS3AttachmentObject(ctx, attachment, instanceStorageSetting)
 			}
-			// Deletes resolve with the registry like reads do, so a legacy
-			// attachment picks up rotated credentials for its namespace instead
-			// of deleting with the stale embedded config.
-			if instanceStorageSetting == nil {
-				var err error
-				instanceStorageSetting, err = s.GetInstanceStorageSetting(ctx)
-				if err != nil {
-					if AttachmentNeedsInstanceStorageSetting(attachment) {
-						return errors.Wrap(err, "failed to get instance storage setting")
-					}
-					// The embedded config is sufficient on its own; keep the
-					// delete best-effort when the settings read fails.
-					instanceStorageSetting = nil
-				}
-			}
-
-			resolvedStorage, err := ResolveStorage(instanceStorageSetting, s3ObjectPayload.StorageId, s3ObjectPayload.S3Config)
-			if err != nil {
-				return errors.Wrap(err, "failed to resolve storage")
-			}
-			driver, err := s.StorageDriver(ctx, resolvedStorage)
-			if err != nil {
-				return errors.Wrap(err, "failed to create storage driver")
-			}
-			if err := driver.DeleteObject(ctx, s3ObjectPayload.Key); err != nil {
-				return errors.Wrap(err, "Failed to delete s3 object")
-			}
-			return nil
+			return s.deleteWebDAVAttachmentObject(ctx, attachment, instanceStorageSetting)
 		}(); err != nil {
 			return err
 		}
 	}
 
 	s.DeleteAttachmentDerivedCaches(attachment)
+	return nil
+}
+
+// deleteS3AttachmentObject deletes the S3 object an attachment points at,
+// resolving its storage through the registry like reads do, so a legacy
+// attachment picks up rotated credentials for its namespace instead of
+// deleting with the stale embedded config.
+func (s *Store) deleteS3AttachmentObject(ctx context.Context, attachment *Attachment, instanceStorageSetting *storepb.InstanceStorageSetting) error {
+	s3ObjectPayload := attachment.Payload.GetS3Object()
+	if s3ObjectPayload == nil {
+		return errors.Errorf("No s3 object found")
+	}
+	if instanceStorageSetting == nil {
+		var err error
+		instanceStorageSetting, err = s.GetInstanceStorageSetting(ctx)
+		if err != nil {
+			if AttachmentNeedsInstanceStorageSetting(attachment) {
+				return errors.Wrap(err, "failed to get instance storage setting")
+			}
+			// The embedded config is sufficient on its own; keep the
+			// delete best-effort when the settings read fails.
+			instanceStorageSetting = nil
+		}
+	}
+
+	resolvedStorage, err := ResolveStorage(instanceStorageSetting, s3ObjectPayload.StorageId, s3ObjectPayload.S3Config)
+	if err != nil {
+		return errors.Wrap(err, "failed to resolve storage")
+	}
+	driver, err := s.StorageDriver(ctx, resolvedStorage)
+	if err != nil {
+		return errors.Wrap(err, "failed to create storage driver")
+	}
+	if err := driver.DeleteObject(ctx, s3ObjectPayload.Key); err != nil {
+		return errors.Wrap(err, "Failed to delete s3 object")
+	}
+	return nil
+}
+
+// deleteWebDAVAttachmentObject deletes the WebDAV object an attachment points
+// at, resolving the named storage through the registry so credential rotation
+// takes effect without rewriting attachment rows.
+func (s *Store) deleteWebDAVAttachmentObject(ctx context.Context, attachment *Attachment, instanceStorageSetting *storepb.InstanceStorageSetting) error {
+	remoteObject := attachment.Payload.GetRemoteObject()
+	if remoteObject == nil {
+		return errors.New("no WebDAV object found")
+	}
+	if instanceStorageSetting == nil {
+		var err error
+		instanceStorageSetting, err = s.GetInstanceStorageSetting(ctx)
+		if err != nil {
+			if AttachmentNeedsInstanceStorageSetting(attachment) {
+				return errors.Wrap(err, "failed to get instance storage setting")
+			}
+			instanceStorageSetting = nil
+		}
+	}
+	resolvedStorage, err := ResolveStorage(instanceStorageSetting, remoteObject.StorageId, nil)
+	if err != nil {
+		return errors.Wrap(err, "failed to resolve storage")
+	}
+	driver, err := s.StorageDriver(ctx, resolvedStorage)
+	if err != nil {
+		return errors.Wrap(err, "failed to create storage driver")
+	}
+	if err := driver.DeleteObject(ctx, remoteObject.Path); err != nil {
+		return errors.Wrap(err, "Failed to delete WebDAV object")
+	}
 	return nil
 }
 
@@ -355,45 +395,93 @@ func (s *Store) getAttachmentStorageCleanupInstanceSetting(ctx context.Context, 
 	return nil, nil
 }
 
-// ResolveAttachmentS3Driver resolves the storage driver referenced by an S3
-// attachment payload, validating the payload and supplying the instance setting.
-func (s *Store) ResolveAttachmentS3Driver(ctx context.Context, attachment *Attachment) (storage.Driver, *storepb.AttachmentPayload_S3Object, error) {
+// ResolveAttachmentObjectDriver resolves the storage driver and object
+// reference for an attachment kept in a registered remote storage (S3 or
+// WebDAV), validating the payload and supplying the instance setting. The
+// returned objectKey is interpreted relative to the resolved storage's root.
+func (s *Store) ResolveAttachmentObjectDriver(ctx context.Context, attachment *Attachment) (storage.Driver, string, error) {
 	if attachment == nil {
-		return nil, nil, errors.New("attachment is missing")
+		return nil, "", errors.New("attachment is missing")
 	}
 	if attachment.Payload == nil {
-		return nil, nil, errors.New("attachment payload is missing")
+		return nil, "", errors.New("attachment payload is missing")
+	}
+
+	var (
+		objectKey      string
+		storageID      string
+		legacyS3Config *storepb.StorageS3Config
+	)
+	switch attachment.StorageType {
+	case storepb.AttachmentStorageType_S3:
+		s3Object := attachment.Payload.GetS3Object()
+		if s3Object == nil {
+			return nil, "", errors.New("S3 object payload is missing")
+		}
+		if s3Object.Key == "" {
+			return nil, "", errors.New("S3 object key is missing")
+		}
+		objectKey, storageID, legacyS3Config = s3Object.Key, s3Object.StorageId, s3Object.S3Config
+	case storepb.AttachmentStorageType_WEBDAV:
+		remoteObject := attachment.Payload.GetRemoteObject()
+		if remoteObject == nil {
+			return nil, "", errors.New("WebDAV object payload is missing")
+		}
+		if remoteObject.Path == "" {
+			return nil, "", errors.New("WebDAV object path is missing")
+		}
+		objectKey, storageID = remoteObject.Path, remoteObject.StorageId
+	default:
+		return nil, "", errors.Errorf("attachment storage type %s has no remote object driver", attachment.StorageType.String())
+	}
+
+	instanceStorageSetting, err := s.GetInstanceStorageSetting(ctx)
+	if err != nil {
+		return nil, "", errors.Wrap(err, "failed to get instance storage setting")
+	}
+	resolvedStorage, err := ResolveStorage(instanceStorageSetting, storageID, legacyS3Config)
+	if err != nil {
+		return nil, "", errors.Wrap(err, "failed to resolve storage")
+	}
+	driver, err := s.StorageDriver(ctx, resolvedStorage)
+	if err != nil {
+		return nil, "", errors.Wrap(err, "failed to create storage driver")
+	}
+	return driver, objectKey, nil
+}
+
+// ResolveAttachmentS3Driver resolves the storage driver referenced by an S3
+// attachment payload. It delegates to the generic remote resolver.
+func (s *Store) ResolveAttachmentS3Driver(ctx context.Context, attachment *Attachment) (storage.Driver, *storepb.AttachmentPayload_S3Object, error) {
+	if attachment == nil || attachment.Payload == nil {
+		driver, _, err := s.ResolveAttachmentObjectDriver(ctx, attachment)
+		return driver, nil, err
 	}
 	s3Object := attachment.Payload.GetS3Object()
 	if s3Object == nil {
 		return nil, nil, errors.New("S3 object payload is missing")
 	}
-	if s3Object.Key == "" {
-		return nil, nil, errors.New("S3 object key is missing")
-	}
-
-	instanceStorageSetting, err := s.GetInstanceStorageSetting(ctx)
+	driver, _, err := s.ResolveAttachmentObjectDriver(ctx, attachment)
 	if err != nil {
-		return nil, nil, errors.Wrap(err, "failed to get instance storage setting")
-	}
-	resolvedStorage, err := ResolveStorage(instanceStorageSetting, s3Object.StorageId, s3Object.S3Config)
-	if err != nil {
-		return nil, nil, errors.Wrap(err, "failed to resolve storage")
-	}
-	driver, err := s.StorageDriver(ctx, resolvedStorage)
-	if err != nil {
-		return nil, nil, errors.Wrap(err, "failed to create storage driver")
+		return nil, nil, err
 	}
 	return driver, s3Object, nil
 }
 
 // AttachmentNeedsInstanceStorageSetting reports whether cleanup should load
-// the configured storage registry for an S3 attachment.
+// the configured storage registry for a remotely stored attachment.
 func AttachmentNeedsInstanceStorageSetting(attachment *Attachment) bool {
-	if attachment == nil || attachment.StorageType != storepb.AttachmentStorageType_S3 {
+	if attachment == nil {
 		return false
 	}
-	return attachment.Payload.GetS3Object() != nil
+	switch attachment.StorageType {
+	case storepb.AttachmentStorageType_S3:
+		return attachment.Payload.GetS3Object() != nil
+	case storepb.AttachmentStorageType_WEBDAV:
+		return attachment.Payload.GetRemoteObject() != nil
+	default:
+		return false
+	}
 }
 
 // DeleteAttachmentDerivedCaches removes every derived asset the file server

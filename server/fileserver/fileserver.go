@@ -182,7 +182,9 @@ func (s *FileServerService) serveAttachmentFile(w http.ResponseWriter, r *http.R
 	if attachment.StorageType == storepb.AttachmentStorageType_EXTERNAL {
 		return serveExternalAttachment(w, r, attachment)
 	}
-	if attachment.StorageType != storepb.AttachmentStorageType_LOCAL && attachment.StorageType != storepb.AttachmentStorageType_S3 {
+	if attachment.StorageType != storepb.AttachmentStorageType_LOCAL &&
+		attachment.StorageType != storepb.AttachmentStorageType_S3 &&
+		attachment.StorageType != storepb.AttachmentStorageType_WEBDAV {
 		attachment, err = s.Store.GetAttachment(ctx, &store.FindAttachment{ID: &attachment.ID, GetBlob: true})
 		if err != nil {
 			return &httphandler.Error{Code: http.StatusInternalServerError, Message: "failed to get attachment", Cause: err}
@@ -284,8 +286,8 @@ func (s *FileServerService) serveMediaStream(w http.ResponseWriter, r *http.Requ
 	case storepb.AttachmentStorageType_LOCAL:
 		return s.serveLocalFile(w, r, attachment)
 
-	case storepb.AttachmentStorageType_S3:
-		return s.streamS3Object(w, r, attachment, contentType)
+	case storepb.AttachmentStorageType_S3, storepb.AttachmentStorageType_WEBDAV:
+		return s.streamRemoteObject(w, r, attachment, contentType)
 
 	default:
 		// Database storage fallback. Clients revalidate against a hash of the
@@ -324,8 +326,8 @@ func (s *FileServerService) serveStaticFile(w http.ResponseWriter, r *http.Reque
 	switch attachment.StorageType {
 	case storepb.AttachmentStorageType_LOCAL:
 		return s.serveLocalFile(w, r, attachment)
-	case storepb.AttachmentStorageType_S3:
-		return s.streamS3Object(w, r, attachment, contentType)
+	case storepb.AttachmentStorageType_S3, storepb.AttachmentStorageType_WEBDAV:
+		return s.streamRemoteObject(w, r, attachment, contentType)
 	default:
 		return httphandler.Blob(w, http.StatusOK, contentType, attachment.Blob)
 	}
@@ -363,14 +365,14 @@ func (s *FileServerService) getAttachmentReader(ctx context.Context, attachment 
 		}
 		return file, nil
 
-	case storepb.AttachmentStorageType_S3:
-		driver, s3Object, err := s.Store.ResolveAttachmentS3Driver(ctx, attachment)
+	case storepb.AttachmentStorageType_S3, storepb.AttachmentStorageType_WEBDAV:
+		driver, objectKey, err := s.Store.ResolveAttachmentObjectDriver(ctx, attachment)
 		if err != nil {
 			return nil, err
 		}
-		object, err := driver.GetObjectStream(ctx, s3Object.Key, "")
+		object, err := driver.GetObjectStream(ctx, objectKey, "")
 		if err != nil {
-			return nil, errors.Wrap(err, "failed to stream from S3")
+			return nil, errors.Wrap(err, "failed to stream from remote storage")
 		}
 		return object.Body, nil
 
@@ -412,18 +414,19 @@ func (s *FileServerService) serveLocalFile(w http.ResponseWriter, r *http.Reques
 	return nil
 }
 
-// streamS3Object streams S3 content through the server, forwarding a supported
-// single Range so media players and document viewers can seek without a direct
-// S3 URL. Multipart ranges are ignored and served as a complete response
-// because S3 does not support multipart range responses.
-func (s *FileServerService) streamS3Object(w http.ResponseWriter, r *http.Request, attachment *store.Attachment, contentType string) error {
+// streamRemoteObject streams remote-storage content through the server,
+// forwarding a supported single Range so media players and document viewers
+// can seek without a direct backend URL. Multipart ranges are ignored and
+// served as a complete response because the S3 backend does not support
+// multipart range responses.
+func (s *FileServerService) streamRemoteObject(w http.ResponseWriter, r *http.Request, attachment *store.Attachment, contentType string) error {
 	ctx := r.Context()
-	driver, s3Object, err := s.Store.ResolveAttachmentS3Driver(ctx, attachment)
+	driver, objectKey, err := s.Store.ResolveAttachmentObjectDriver(ctx, attachment)
 	if err != nil {
-		return &httphandler.Error{Code: http.StatusInternalServerError, Message: "failed to resolve S3 attachment driver", Cause: err}
+		return &httphandler.Error{Code: http.StatusInternalServerError, Message: "failed to resolve attachment storage driver", Cause: err}
 	}
 
-	object, err := driver.GetObjectStream(ctx, s3Object.Key, singleRangeHeader(r.Header))
+	object, err := driver.GetObjectStream(ctx, objectKey, singleRangeHeader(r.Header))
 	if err != nil {
 		if errors.Is(err, storage.ErrRangeNotSatisfiable) {
 			h := w.Header()
@@ -434,7 +437,7 @@ func (s *FileServerService) streamS3Object(w http.ResponseWriter, r *http.Reques
 			}
 			return &httphandler.Error{Code: http.StatusRequestedRangeNotSatisfiable, Message: "requested range not satisfiable"}
 		}
-		return &httphandler.Error{Code: http.StatusInternalServerError, Message: "failed to stream from S3", Cause: err}
+		return &httphandler.Error{Code: http.StatusInternalServerError, Message: "failed to stream from remote storage", Cause: err}
 	}
 	defer object.Body.Close()
 

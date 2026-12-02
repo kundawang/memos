@@ -188,7 +188,7 @@ func TestServeAttachmentFile_StorageFailureIsAJSONError(t *testing.T) {
 		require.Equal(t, http.StatusInternalServerError, recorder.Code)
 		require.Equal(t, "application/json", recorder.Header().Get("Content-Type"))
 		require.Empty(t, recorder.Header().Get("Content-Disposition"))
-		require.Contains(t, recorder.Body.String(), "failed to stream from S3")
+		require.Contains(t, recorder.Body.String(), "failed to stream from remote storage")
 	}
 }
 

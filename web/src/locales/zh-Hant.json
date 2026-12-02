@@ -1189,7 +1189,21 @@
       "type-local": "本機",
       "type-s3": "S3 相容儲存",
       "use-path-style": "使用 path-style URLs",
-      "use-path-style-description": "為 MinIO 或某些不支援 virtual-hosted-style 儲存桶的 S3 相容服務啟用此選項。"
+      "use-path-style-description": "為 MinIO 或某些不支援 virtual-hosted-style 儲存桶的 S3 相容服務啟用此選項。",
+      "type-webdav": "WebDAV 儲存",
+      "webdav-configuration": "WebDAV 設定",
+      "webdav-configuration-description": "為新附件設定支援 WebDAV 協定的遠端伺服器。",
+      "webdav-description": "將新附件儲存在支援 WebDAV 協定的遠端伺服器上。",
+      "webdav-endpoint-description": "WebDAV 伺服器的基礎 URL，例如 https://dav.example.com。",
+      "webdav-insecure-skip-tls-verify-description": "停用 WebDAV 端點的 TLS 憑證驗證。僅對使用自簽憑證的可信端點啟用；這會移除針對中間人攻擊的防護。",
+      "webdav-note-access": "附件透過需要鑑權的檔案路由提供；伺服器絕不會暴露 WebDAV 憑證或直連網址。",
+      "webdav-note-config": "需要可達的端點、根目錄集合以及伺服器網路存取權限。",
+      "webdav-password": "密碼",
+      "webdav-password-description": "HTTP 基本認證的密碼。留空則保留已儲存的密碼；使用者名稱和密碼均留空表示匿名存取。",
+      "webdav-root-path": "根路徑",
+      "webdav-root-path-description": "所有附件路徑拼接所在的伺服器端集合。所有路徑均由伺服器產生並限制在該根目錄內。",
+      "webdav-username": "使用者名稱",
+      "webdav-username-description": "HTTP 基本認證的使用者名稱。留空表示匿名存取。"
     },
     "system": {
       "additional-script": "自訂腳本",

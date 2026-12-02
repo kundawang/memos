@@ -278,6 +278,17 @@ func storageFromStore(storagepb *storepb.Storage) *apipb.InstanceSetting_Storage
 			},
 		}
 	}
+	if webdavConfig := storagepb.GetWebdavConfig(); webdavConfig != nil {
+		storage.Config = &apipb.InstanceSetting_Storage_WebdavConfig{
+			WebdavConfig: &apipb.InstanceSetting_Storage_WebDAVConfig{
+				Endpoint:              webdavConfig.Endpoint,
+				RootPath:              webdavConfig.RootPath,
+				Username:              webdavConfig.Username,
+				Password:              webdavConfig.Password,
+				InsecureSkipTlsVerify: webdavConfig.InsecureSkipTlsVerify,
+			},
+		}
+	}
 	return storage
 }
 
@@ -300,6 +311,17 @@ func storageToStore(storage *apipb.InstanceSetting_Storage) *storepb.Storage {
 				Bucket:                s3Config.Bucket,
 				UsePathStyle:          s3Config.UsePathStyle,
 				InsecureSkipTlsVerify: s3Config.InsecureSkipTlsVerify,
+			},
+		}
+	}
+	if webdavConfig := storage.GetWebdavConfig(); webdavConfig != nil {
+		storagepb.Config = &storepb.Storage_WebdavConfig{
+			WebdavConfig: &storepb.StorageWebDAVConfig{
+				Endpoint:              webdavConfig.Endpoint,
+				RootPath:              webdavConfig.RootPath,
+				Username:              webdavConfig.Username,
+				Password:              webdavConfig.Password,
+				InsecureSkipTlsVerify: webdavConfig.InsecureSkipTlsVerify,
 			},
 		}
 	}

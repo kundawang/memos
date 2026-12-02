@@ -7,6 +7,7 @@
 package instancesetting
 
 import (
+	"net/url"
 	"strings"
 
 	"github.com/pkg/errors"
@@ -118,6 +119,13 @@ func validateStorageSetting(setting, existing *storepb.InstanceStorageSetting) e
 			if err := validateS3Config("storage "+storage.Id, storage.GetS3Config()); err != nil {
 				return err
 			}
+		case storepb.StorageType_STORAGE_TYPE_WEBDAV:
+			if storage.GetWebdavConfig() == nil {
+				return errors.Errorf("storage %q WebDAV config is required", storage.Id)
+			}
+			if err := validateWebDAVConfig("storage "+storage.Id, storage.GetWebdavConfig()); err != nil {
+				return err
+			}
 		default:
 			return errors.Errorf("storage %q type is required", storage.Id)
 		}
@@ -142,6 +150,33 @@ func validateS3Config(subject string, config *storepb.StorageS3Config) error {
 		if strings.TrimSpace(field.value) == "" {
 			return errors.Errorf("%s %s is required", subject, field.name)
 		}
+	}
+	return nil
+}
+
+// validateWebDAVConfig requires the endpoint and root to be present and
+// well-formed. Credentials are optional because some collections allow
+// anonymous reads; an empty password is otherwise backfilled from the stored
+// credential before this runs.
+func validateWebDAVConfig(subject string, config *storepb.StorageWebDAVConfig) error {
+	if strings.TrimSpace(config.Endpoint) == "" {
+		return errors.Errorf("%s endpoint is required", subject)
+	}
+	parsed, err := url.Parse(strings.TrimSpace(config.Endpoint))
+	if err != nil {
+		return errors.Errorf("%s endpoint is not a valid URL", subject)
+	}
+	if parsed.Scheme != "http" && parsed.Scheme != "https" {
+		return errors.Errorf("%s endpoint must use http or https", subject)
+	}
+	if parsed.Host == "" {
+		return errors.Errorf("%s endpoint host is required", subject)
+	}
+	if parsed.RawQuery != "" || parsed.Fragment != "" {
+		return errors.Errorf("%s endpoint must not carry a query or fragment", subject)
+	}
+	if strings.Contains(config.RootPath, "\\") {
+		return errors.Errorf("%s root_path must not contain backslashes", subject)
 	}
 	return nil
 }

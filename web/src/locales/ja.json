@@ -903,7 +903,21 @@
       "use-path-style": "パス形式の URL を使用する",
       "use-path-style-description": "仮想ホスト型バケットをサポートしない MinIO または一部の S3 互換サービスなどのプロバイダーに対してこれを有効にします。",
       "insecure-skip-tls-verify": "TLS検証をスキップ",
-      "insecure-skip-tls-verify-description": "S3エンドポイントのTLS証明書検証を無効にします。自己署名証明書を使用する信頼できるエンドポイントの場合にのみ有効にしてください。中間者攻撃に対する保護が失われます。"
+      "insecure-skip-tls-verify-description": "S3エンドポイントのTLS証明書検証を無効にします。自己署名証明書を使用する信頼できるエンドポイントの場合にのみ有効にしてください。中間者攻撃に対する保護が失われます。",
+      "type-webdav": "WebDAV storage",
+      "webdav-configuration": "WebDAV configuration",
+      "webdav-configuration-description": "Configure a WebDAV-accessible server for new attachments.",
+      "webdav-description": "Store new attachments on a WebDAV-accessible remote server.",
+      "webdav-endpoint-description": "Base URL of the WebDAV server, such as https://dav.example.com.",
+      "webdav-insecure-skip-tls-verify-description": "Disable TLS certificate verification for the WebDAV endpoint. Enable only for trusted endpoints using a self-signed certificate; this removes protection against man-in-the-middle attacks.",
+      "webdav-note-access": "Attachments are served through the authenticated file route; the server never exposes WebDAV credentials or direct URLs.",
+      "webdav-note-config": "Requires a reachable endpoint, a root collection, and server network access.",
+      "webdav-password": "Password",
+      "webdav-password-description": "Password for HTTP basic authentication. Leave blank to keep the stored password; leave both blank for anonymous access.",
+      "webdav-root-path": "Root path",
+      "webdav-root-path-description": "Server-side collection all attachment paths are joined under. The server generates every path and keeps it inside this root.",
+      "webdav-username": "Username",
+      "webdav-username-description": "Username for HTTP basic authentication. Empty means anonymous access."
     },
     "system": {
       "additional-script": "追加スクリプト",

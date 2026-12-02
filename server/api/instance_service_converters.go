@@ -29,6 +29,9 @@ func redactInstanceSetting(setting *apipb.InstanceSetting) {
 			if s3Config := configured.GetS3Config(); s3Config != nil {
 				s3Config.AccessKeySecret = ""
 			}
+			if webdavConfig := configured.GetWebdavConfig(); webdavConfig != nil {
+				webdavConfig.Password = ""
+			}
 		}
 	}
 	if email := setting.GetNotificationSetting().GetEmail(); email != nil {

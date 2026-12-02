@@ -32,6 +32,7 @@ var sensitiveFields = []protoreflect.FullName{
 	"memos.api.OAuth2Config.client_secret",
 	"memos.api.InstanceSetting.StorageSetting.S3Config.access_key_secret",
 	"memos.api.InstanceSetting.Storage.S3Config.access_key_secret",
+	"memos.api.InstanceSetting.Storage.WebDAVConfig.password",
 	"memos.api.InstanceSetting.NotificationSetting.EmailSetting.smtp_password",
 	"memos.api.InstanceSetting.AIProviderConfig.api_key",
 	"memos.api.User.password",

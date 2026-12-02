@@ -4,6 +4,7 @@ import (
 	"context"
 	"crypto/sha256"
 	"encoding/hex"
+	"path"
 	"strings"
 
 	"github.com/pkg/errors"
@@ -57,28 +58,38 @@ func NormalizeInstanceStorageSetting(setting *storepb.InstanceStorageSetting) {
 	}
 
 	if setting.DefaultStorageId == "" {
-		legacyStorage := storageFromLegacySetting(setting)
-		if legacyStorage != nil {
-			if existing := findEquivalentStorage(setting.Storages, legacyStorage); existing != nil {
-				setting.DefaultStorageId = existing.Id
-			} else if legacyStorage.Id != "" {
-				// An ID-less storage (S3 declared without a config) would wedge the
-				// fallback below into selecting it forever; let the LOCAL fallback
-				// self-heal instead.
-				setting.Storages = append(setting.Storages, legacyStorage)
-				setting.DefaultStorageId = legacyStorage.Id
+		// A registry-only request (named storages, no legacy type field) does
+		// not get a synthesized legacy storage; the fallback below picks its
+		// first configured storage. The legacy branch is for requests that
+		// predate the registry and only carry storage_type/s3_config.
+		legacyRequest := len(setting.Storages) == 0 || setting.StorageType != storepb.InstanceStorageSetting_STORAGE_TYPE_UNSPECIFIED || setting.S3Config != nil
+		if legacyRequest {
+			legacyStorage := storageFromLegacySetting(setting)
+			if legacyStorage != nil {
+				if existing := findEquivalentStorage(setting.Storages, legacyStorage); existing != nil {
+					setting.DefaultStorageId = existing.Id
+				} else if legacyStorage.Id != "" {
+					// An ID-less storage (S3 declared without a config) would wedge the
+					// fallback below into selecting it forever; let the LOCAL fallback
+					// self-heal instead.
+					setting.Storages = append(setting.Storages, legacyStorage)
+					setting.DefaultStorageId = legacyStorage.Id
+				}
 			}
 		}
 	}
 
 	if FindStorage(setting, setting.DefaultStorageId) == nil {
-		fallback := builtinStorage(storepb.StorageType_STORAGE_TYPE_LOCAL)
 		if len(setting.Storages) > 0 {
-			fallback = setting.Storages[0]
+			// A registry-only request already names its storages; the first one
+			// is its intended default. Injecting a LOCAL fallback would silently
+			// shadow a configured remote storage.
+			setting.DefaultStorageId = setting.Storages[0].Id
 		} else {
+			fallback := builtinStorage(storepb.StorageType_STORAGE_TYPE_LOCAL)
 			setting.Storages = append(setting.Storages, fallback)
+			setting.DefaultStorageId = fallback.Id
 		}
-		setting.DefaultStorageId = fallback.Id
 	}
 	moveDefaultStorageFirst(setting)
 
@@ -163,6 +174,12 @@ func PrepareInstanceStorageSettingUpdate(incoming, existing *storepb.InstanceSto
 					storage.GetS3Config().AccessKeySecret = candidate.GetS3Config().AccessKeySecret
 				}
 			}
+		}
+
+		if webdavConfig := storage.GetWebdavConfig(); webdavConfig != nil && webdavConfig.Password == "" && previous != nil && previous.GetWebdavConfig() != nil {
+			// An empty password preserves the stored credential while editing
+			// any other WebDAV field. Anonymous storages simply stay empty.
+			webdavConfig.Password = previous.GetWebdavConfig().Password
 		}
 	}
 
@@ -354,16 +371,35 @@ func StorageNamespaceEqual(a, b *storepb.Storage) bool {
 	if a == nil || b == nil || a.Type != b.Type {
 		return false
 	}
-	if a.Type != storepb.StorageType_STORAGE_TYPE_S3 {
+	switch a.Type {
+	case storepb.StorageType_STORAGE_TYPE_S3:
+		aConfig, bConfig := a.GetS3Config(), b.GetS3Config()
+		if aConfig == nil || bConfig == nil {
+			return aConfig == nil && bConfig == nil
+		}
+		return normalizeEndpoint(aConfig.Endpoint) == normalizeEndpoint(bConfig.Endpoint) &&
+			strings.TrimSpace(aConfig.Region) == strings.TrimSpace(bConfig.Region) &&
+			strings.TrimSpace(aConfig.Bucket) == strings.TrimSpace(bConfig.Bucket)
+	case storepb.StorageType_STORAGE_TYPE_WEBDAV:
+		aConfig, bConfig := a.GetWebdavConfig(), b.GetWebdavConfig()
+		if aConfig == nil || bConfig == nil {
+			return aConfig == nil && bConfig == nil
+		}
+		return normalizeEndpoint(aConfig.Endpoint) == normalizeEndpoint(bConfig.Endpoint) &&
+			normalizeWebDAVRoot(aConfig.RootPath) == normalizeWebDAVRoot(bConfig.RootPath)
+	default:
 		return true
 	}
-	aConfig, bConfig := a.GetS3Config(), b.GetS3Config()
-	if aConfig == nil || bConfig == nil {
-		return aConfig == nil && bConfig == nil
+}
+
+// normalizeWebDAVRoot renders a root path the same way the driver does so
+// equivalent roots compare equal regardless of trailing slashes.
+func normalizeWebDAVRoot(root string) string {
+	root = strings.TrimSpace(root)
+	if root == "" || root == "/" {
+		return "/"
 	}
-	return normalizeEndpoint(aConfig.Endpoint) == normalizeEndpoint(bConfig.Endpoint) &&
-		strings.TrimSpace(aConfig.Region) == strings.TrimSpace(bConfig.Region) &&
-		strings.TrimSpace(aConfig.Bucket) == strings.TrimSpace(bConfig.Bucket)
+	return path.Clean("/" + strings.TrimPrefix(root, "/"))
 }
 
 func storageFromLegacySetting(setting *storepb.InstanceStorageSetting) *storepb.Storage {
@@ -395,6 +431,9 @@ func normalizeStorage(storage *storepb.Storage) {
 	if storage.Type == storepb.StorageType_STORAGE_TYPE_UNSPECIFIED && storage.GetS3Config() != nil {
 		storage.Type = storepb.StorageType_STORAGE_TYPE_S3
 	}
+	if storage.Type == storepb.StorageType_STORAGE_TYPE_UNSPECIFIED && storage.GetWebdavConfig() != nil {
+		storage.Type = storepb.StorageType_STORAGE_TYPE_WEBDAV
+	}
 	if storage.Id == "" {
 		storage.Id = storageID(storage)
 	}
@@ -424,6 +463,17 @@ func storageID(storage *storepb.Storage) string {
 		}, "\x00")
 		hash := sha256.Sum256([]byte(namespace))
 		return "s3-" + hex.EncodeToString(hash[:])[:16]
+	case storepb.StorageType_STORAGE_TYPE_WEBDAV:
+		config := storage.GetWebdavConfig()
+		if config == nil {
+			return ""
+		}
+		namespace := strings.Join([]string{
+			normalizeEndpoint(config.Endpoint),
+			normalizeWebDAVRoot(config.RootPath),
+		}, "\x00")
+		hash := sha256.Sum256([]byte(namespace))
+		return "webdav-" + hex.EncodeToString(hash[:])[:16]
 	default:
 		return ""
 	}
@@ -443,6 +493,14 @@ func defaultStorageName(storage *storepb.Storage) string {
 			return bucket
 		}
 		return "S3"
+	case storepb.StorageType_STORAGE_TYPE_WEBDAV:
+		if root := normalizeWebDAVRoot(storage.GetWebdavConfig().GetRootPath()); root != "/" && root != "" {
+			return path.Base(root)
+		}
+		if endpoint := normalizeEndpoint(storage.GetWebdavConfig().GetEndpoint()); endpoint != "" {
+			return endpoint
+		}
+		return "WebDAV"
 	default:
 		return "Storage"
 	}
@@ -537,6 +595,9 @@ func validateInstanceStorages(setting *storepb.InstanceStorageSetting) error {
 		}
 		if storage.Type == storepb.StorageType_STORAGE_TYPE_S3 && storage.GetS3Config() == nil {
 			return errors.Errorf("storage %q S3 config is required", storage.Id)
+		}
+		if storage.Type == storepb.StorageType_STORAGE_TYPE_WEBDAV && storage.GetWebdavConfig() == nil {
+			return errors.Errorf("storage %q WebDAV config is required", storage.Id)
 		}
 	}
 	if !seenIDs[setting.DefaultStorageId] {

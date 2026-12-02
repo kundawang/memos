@@ -911,7 +911,21 @@
       "type-s3": "S3 兼容存储",
       "use-path-style": "使用路径样式链接",
       "use-path-style-description": "MinIO 或部分不支持虚拟主机样式 bucket 的 S3 兼容服务通常需要开启。",
-      "label": "存储"
+      "label": "存储",
+      "type-webdav": "WebDAV 存储",
+      "webdav-configuration": "WebDAV 配置",
+      "webdav-configuration-description": "为新附件配置支持 WebDAV 协议的远程服务器。",
+      "webdav-description": "将新附件存储在支持 WebDAV 协议的远程服务器上。",
+      "webdav-endpoint-description": "WebDAV 服务器的基础 URL，例如 https://dav.example.com。",
+      "webdav-insecure-skip-tls-verify-description": "禁用 WebDAV 端点的 TLS 证书校验。仅对使用自签名证书的可信端点启用；这会移除针对中间人攻击的防护。",
+      "webdav-note-access": "附件通过需要鉴权的文件路由提供；服务器绝不会暴露 WebDAV 凭据或直链。",
+      "webdav-note-config": "需要可达的端点、根目录集合以及服务器网络访问权限。",
+      "webdav-password": "密码",
+      "webdav-password-description": "HTTP 基本认证的密码。留空则保留已存储的密码；用户名和密码均留空表示匿名访问。",
+      "webdav-root-path": "根路径",
+      "webdav-root-path-description": "所有附件路径拼接所在的服务端集合。所有路径均由服务器生成并限制在该根目录内。",
+      "webdav-username": "用户名",
+      "webdav-username-description": "HTTP 基本认证的用户名。留空表示匿名访问。"
     },
     "system": {
       "additional-script": "自定义脚本",

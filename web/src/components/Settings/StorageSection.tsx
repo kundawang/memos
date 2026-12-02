@@ -1,7 +1,7 @@
 import { create } from "@bufbuild/protobuf";
 import { Badge, Button, Checkbox, Field, Fieldset, Input, Radio, RadioGroup } from "@usememos/ui";
 import { isEqual } from "lodash-es";
-import { CloudIcon, DatabaseIcon, FolderIcon, LucideIcon } from "lucide-react";
+import { CloudIcon, DatabaseIcon, FolderIcon, GlobeIcon, LucideIcon } from "lucide-react";
 import React, { useEffect, useMemo, useState } from "react";
 import { v4 as uuidv4 } from "uuid";
 import { useInstance } from "@/contexts/InstanceContext";
@@ -11,6 +11,8 @@ import {
   InstanceSetting_Storage,
   InstanceSetting_Storage_S3Config,
   InstanceSetting_Storage_S3ConfigSchema,
+  InstanceSetting_Storage_WebDAVConfig,
+  InstanceSetting_Storage_WebDAVConfigSchema,
   InstanceSetting_StorageSchema,
   InstanceSetting_StorageSetting,
   InstanceSetting_StorageSetting_S3Config,
@@ -30,11 +32,25 @@ const DEFAULT_FILEPATH_TEMPLATE = "assets/{timestamp}_{uuid}_{filename}";
 type StorageTypeOption = {
   storageType: InstanceSetting_StorageType;
   id: string;
-  titleKey: "setting.storage.type-database" | "setting.storage.type-local" | "setting.storage.type-s3";
-  descriptionKey: "setting.storage.database-description" | "setting.storage.local-description" | "setting.storage.s3-description";
+  titleKey: "setting.storage.type-database" | "setting.storage.type-local" | "setting.storage.type-s3" | "setting.storage.type-webdav";
+  descriptionKey:
+    | "setting.storage.database-description"
+    | "setting.storage.local-description"
+    | "setting.storage.s3-description"
+    | "setting.storage.webdav-description";
   noteKeys: readonly [
-    "setting.storage.database-note-backup" | "setting.storage.local-note-path" | "setting.storage.s3-note-scale",
-    "setting.storage.database-note-size" | "setting.storage.local-note-backup" | "setting.storage.s3-note-config",
+    (
+      | "setting.storage.database-note-backup"
+      | "setting.storage.local-note-path"
+      | "setting.storage.s3-note-scale"
+      | "setting.storage.webdav-note-access"
+    ),
+    (
+      | "setting.storage.database-note-size"
+      | "setting.storage.local-note-backup"
+      | "setting.storage.s3-note-config"
+      | "setting.storage.webdav-note-config"
+    ),
   ];
   icon: LucideIcon;
   badges?: readonly ("setting.storage.badge-default" | "setting.storage.badge-recommended")[];
@@ -66,6 +82,14 @@ const storageTypeOptions: StorageTypeOption[] = [
     noteKeys: ["setting.storage.s3-note-scale", "setting.storage.s3-note-config"],
     icon: CloudIcon,
   },
+  {
+    storageType: InstanceSetting_StorageType.WEBDAV,
+    id: "storage-type-webdav",
+    titleKey: "setting.storage.type-webdav",
+    descriptionKey: "setting.storage.webdav-description",
+    noteKeys: ["setting.storage.webdav-note-access", "setting.storage.webdav-note-config"],
+    icon: GlobeIcon,
+  },
 ];
 
 const getDefaultStorage = (setting: InstanceSetting_StorageSetting): InstanceSetting_Storage | undefined =>
@@ -82,6 +106,14 @@ const getS3Config = (
     return storage.config.value;
   }
   return setting.s3Config;
+};
+
+const getWebDAVConfig = (setting: InstanceSetting_StorageSetting): InstanceSetting_Storage_WebDAVConfig | undefined => {
+  const storage = getDefaultStorage(setting);
+  if (storage?.config.case === "webdavConfig") {
+    return storage.config.value;
+  }
+  return undefined;
 };
 
 // The server keeps the storage registry ordered by most recent activation, so
@@ -118,15 +150,28 @@ const hasReusableS3Credential = (
 
 const createStorage = (storageType: InstanceSetting_StorageType): InstanceSetting_Storage => {
   const storageTypeName = InstanceSetting_StorageType[storageType];
-  const id = storageType === InstanceSetting_StorageType.S3 ? `s3-${uuidv4()}` : storageTypeName.toLowerCase();
+  const id =
+    storageType === InstanceSetting_StorageType.S3
+      ? `s3-${uuidv4()}`
+      : storageType === InstanceSetting_StorageType.WEBDAV
+        ? `webdav-${uuidv4()}`
+        : storageTypeName.toLowerCase();
+  const name =
+    storageType === InstanceSetting_StorageType.S3
+      ? "S3"
+      : storageType === InstanceSetting_StorageType.WEBDAV
+        ? "WebDAV"
+        : `${storageTypeName[0]}${storageTypeName.slice(1).toLowerCase()}`;
   return create(InstanceSetting_StorageSchema, {
     id,
-    name: storageType === InstanceSetting_StorageType.S3 ? "S3" : `${storageTypeName[0]}${storageTypeName.slice(1).toLowerCase()}`,
+    name,
     type: storageType,
     config:
       storageType === InstanceSetting_StorageType.S3
         ? { case: "s3Config", value: create(InstanceSetting_Storage_S3ConfigSchema, {}) }
-        : { case: undefined },
+        : storageType === InstanceSetting_StorageType.WEBDAV
+          ? { case: "webdavConfig", value: create(InstanceSetting_Storage_WebDAVConfigSchema, {}) }
+          : { case: undefined },
   });
 };
 
@@ -156,6 +201,7 @@ const StorageSection = () => {
 
   const selectedStorageType = getSelectedStorageType(instanceStorageSetting);
   const selectedS3Config = getS3Config(instanceStorageSetting);
+  const selectedWebDAVConfig = getWebDAVConfig(instanceStorageSetting);
   const canReuseSelectedS3Secret = hasReusableS3Credential(originalSetting, selectedS3Config);
 
   const selectedStorageOption = useMemo(
@@ -184,9 +230,13 @@ const StorageSection = () => {
       ) {
         return false;
       }
+    } else if (selectedStorageType === InstanceSetting_StorageType.WEBDAV) {
+      if (!instanceStorageSetting.filepathTemplate || !selectedWebDAVConfig?.endpoint) {
+        return false;
+      }
     }
     return !isEqual(originalSetting, canonicalizeStorageSetting(instanceStorageSetting, originalSetting));
-  }, [canReuseSelectedS3Secret, instanceStorageSetting, originalSetting, selectedS3Config, selectedStorageType]);
+  }, [canReuseSelectedS3Secret, instanceStorageSetting, originalSetting, selectedS3Config, selectedStorageType, selectedWebDAVConfig]);
 
   const handleFilepathTemplateChanged = (event: React.ChangeEvent<HTMLInputElement>) => {
     setInstanceStorageSetting((current) =>
@@ -247,6 +297,39 @@ const StorageSection = () => {
         storages,
         defaultStorageId: configuredStorage.id,
         filepathTemplate: current.filepathTemplate || DEFAULT_FILEPATH_TEMPLATE,
+      });
+    });
+  };
+
+  const handleWebDAVFieldChange = (field: keyof InstanceSetting_Storage_WebDAVConfig, value: string | boolean) => {
+    setInstanceStorageSetting((current) => {
+      const existing = getWebDAVConfig(current);
+      let configuredStorage = getDefaultStorage(current);
+      if (configuredStorage?.type !== InstanceSetting_StorageType.WEBDAV) {
+        configuredStorage =
+          findStorageForType(current, InstanceSetting_StorageType.WEBDAV) ?? createStorage(InstanceSetting_StorageType.WEBDAV);
+      }
+      const updatedStorage = create(InstanceSetting_StorageSchema, {
+        ...configuredStorage,
+        config: {
+          case: "webdavConfig",
+          value: create(InstanceSetting_Storage_WebDAVConfigSchema, {
+            endpoint: existing?.endpoint ?? "",
+            rootPath: existing?.rootPath ?? "",
+            username: existing?.username ?? "",
+            password: existing?.password ?? "",
+            insecureSkipTlsVerify: existing?.insecureSkipTlsVerify ?? false,
+            [field]: value,
+          }),
+        },
+      });
+      const storages = current.storages.some((storage) => storage.id === updatedStorage.id)
+        ? current.storages.map((storage) => (storage.id === updatedStorage.id ? updatedStorage : storage))
+        : [updatedStorage, ...current.storages];
+      return create(InstanceSetting_StorageSettingSchema, {
+        ...current,
+        storages,
+        defaultStorageId: updatedStorage.id,
       });
     });
   };
@@ -422,6 +505,66 @@ const StorageSection = () => {
                 checked={selectedS3Config?.insecureSkipTlsVerify ?? false}
                 disabled={registryLocked}
                 onCheckedChange={(checked) => handleS3FieldChange("insecureSkipTlsVerify", checked)}
+              />
+            </SettingListItem>
+          </SettingList>
+        </SettingGroup>
+      )}
+
+      {selectedStorageType === InstanceSetting_StorageType.WEBDAV && (
+        <SettingGroup
+          title={t("setting.storage.webdav-configuration")}
+          description={t("setting.storage.webdav-configuration-description")}
+          showSeparator
+        >
+          <SettingList>
+            <SettingListItem label={t("setting.storage.endpoint")} description={t("setting.storage.webdav-endpoint-description")}>
+              <Input
+                className="w-full max-w-full sm:w-64"
+                value={selectedWebDAVConfig?.endpoint ?? ""}
+                disabled={registryLocked}
+                placeholder="https://dav.example.com"
+                onChange={(e) => handleWebDAVFieldChange("endpoint", e.target.value)}
+              />
+            </SettingListItem>
+
+            <SettingListItem label={t("setting.storage.webdav-root-path")} description={t("setting.storage.webdav-root-path-description")}>
+              <Input
+                className="w-full max-w-full sm:w-64 font-mono"
+                value={selectedWebDAVConfig?.rootPath ?? ""}
+                disabled={registryLocked}
+                placeholder="memos/attachments"
+                onChange={(e) => handleWebDAVFieldChange("rootPath", e.target.value)}
+              />
+            </SettingListItem>
+
+            <SettingListItem label={t("setting.storage.webdav-username")} description={t("setting.storage.webdav-username-description")}>
+              <Input
+                className="w-full max-w-full sm:w-64"
+                value={selectedWebDAVConfig?.username ?? ""}
+                disabled={registryLocked}
+                onChange={(e) => handleWebDAVFieldChange("username", e.target.value)}
+              />
+            </SettingListItem>
+
+            <SettingListItem label={t("setting.storage.webdav-password")} description={t("setting.storage.webdav-password-description")}>
+              <Input
+                className="w-full max-w-full sm:w-64"
+                type="password"
+                value={selectedWebDAVConfig?.password ?? ""}
+                disabled={registryLocked}
+                onChange={(e) => handleWebDAVFieldChange("password", e.target.value)}
+              />
+            </SettingListItem>
+
+            <SettingListItem
+              label={t("setting.storage.insecure-skip-tls-verify")}
+              description={t("setting.storage.webdav-insecure-skip-tls-verify-description")}
+            >
+              <Checkbox
+                checked={selectedWebDAVConfig?.insecureSkipTlsVerify ?? false}
+                disabled={registryLocked}
+                onCheckedChange={(checked) => handleWebDAVFieldChange("insecureSkipTlsVerify", checked)}
               />
             </SettingListItem>
           </SettingList>

@@ -1285,7 +1285,21 @@
       "type-local": "লোকাল ফাইল সিস্টেম",
       "type-s3": "S3-সামঞ্জস্যপূর্ণ স্টোরেজ",
       "use-path-style": "পাথ-স্টাইল URL ব্যবহার করুন",
-      "use-path-style-description": "MinIO বা কিছু S3-সামঞ্জস্যপূর্ণ সার্ভিস, যেগুলো ভার্চুয়াল-হোস্টেড-স্টাইল বাকেট সমর্থন করে না, সেগুলোর জন্য এটি চালু করুন।"
+      "use-path-style-description": "MinIO বা কিছু S3-সামঞ্জস্যপূর্ণ সার্ভিস, যেগুলো ভার্চুয়াল-হোস্টেড-স্টাইল বাকেট সমর্থন করে না, সেগুলোর জন্য এটি চালু করুন।",
+      "type-webdav": "WebDAV storage",
+      "webdav-configuration": "WebDAV configuration",
+      "webdav-configuration-description": "Configure a WebDAV-accessible server for new attachments.",
+      "webdav-description": "Store new attachments on a WebDAV-accessible remote server.",
+      "webdav-endpoint-description": "Base URL of the WebDAV server, such as https://dav.example.com.",
+      "webdav-insecure-skip-tls-verify-description": "Disable TLS certificate verification for the WebDAV endpoint. Enable only for trusted endpoints using a self-signed certificate; this removes protection against man-in-the-middle attacks.",
+      "webdav-note-access": "Attachments are served through the authenticated file route; the server never exposes WebDAV credentials or direct URLs.",
+      "webdav-note-config": "Requires a reachable endpoint, a root collection, and server network access.",
+      "webdav-password": "Password",
+      "webdav-password-description": "Password for HTTP basic authentication. Leave blank to keep the stored password; leave both blank for anonymous access.",
+      "webdav-root-path": "Root path",
+      "webdav-root-path-description": "Server-side collection all attachment paths are joined under. The server generates every path and keeps it inside this root.",
+      "webdav-username": "Username",
+      "webdav-username-description": "Username for HTTP basic authentication. Empty means anonymous access."
     },
     "system": {
       "additional-script": "অতিরিক্ত স্ক্রিপ্ট",

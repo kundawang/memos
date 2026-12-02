@@ -98,6 +98,16 @@ func s3Storage(id string) *storepb.Storage {
 	}
 }
 
+func webdavStorage(id string) *storepb.Storage {
+	return &storepb.Storage{
+		Id:   id,
+		Type: storepb.StorageType_STORAGE_TYPE_WEBDAV,
+		Config: &storepb.Storage_WebdavConfig{WebdavConfig: &storepb.StorageWebDAVConfig{
+			Endpoint: "https://dav.example.com", RootPath: "memos/attachments", Username: "memos", Password: "secret",
+		}},
+	}
+}
+
 func storageSetting(defaultID string, storages ...*storepb.Storage) *storepb.InstanceSetting {
 	return &storepb.InstanceSetting{
 		Key: storepb.InstanceSettingKey_STORAGE,
@@ -137,6 +147,34 @@ func TestValidateStorage(t *testing.T) {
 	require.ErrorContains(t, Validate(legacy), "s3_config is required")
 	legacy.GetStorageSetting().StorageType = storepb.InstanceStorageSetting_LOCAL
 	require.NoError(t, Validate(legacy))
+}
+
+func TestValidateWebDAVStorage(t *testing.T) {
+	require.NoError(t, Validate(storageSetting("dav", webdavStorage("dav"))))
+
+	// Missing config object is rejected.
+	require.ErrorContains(t,
+		Validate(storageSetting("x", &storepb.Storage{Id: "x", Type: storepb.StorageType_STORAGE_TYPE_WEBDAV})),
+		"WebDAV config is required")
+
+	for name, mutate := range map[string]func(*storepb.StorageWebDAVConfig){
+		"missing endpoint":    func(c *storepb.StorageWebDAVConfig) { c.Endpoint = "" },
+		"non-http scheme":     func(c *storepb.StorageWebDAVConfig) { c.Endpoint = "ftp://dav.example.com" },
+		"endpoint with query": func(c *storepb.StorageWebDAVConfig) { c.Endpoint = "https://dav.example.com?x=1" },
+		"backslash in root":   func(c *storepb.StorageWebDAVConfig) { c.RootPath = `memos\attachments` },
+	} {
+		t.Run(name, func(t *testing.T) {
+			invalid := webdavStorage("dav")
+			mutate(invalid.GetWebdavConfig())
+			require.Error(t, Validate(storageSetting("dav", invalid)))
+		})
+	}
+
+	// Anonymous WebDAV is valid: credentials are optional.
+	anonymous := webdavStorage("dav")
+	anonymous.GetWebdavConfig().Username = ""
+	anonymous.GetWebdavConfig().Password = ""
+	require.NoError(t, Validate(storageSetting("dav", anonymous)))
 }
 
 func TestValidateUpdateSkipsUnchangedStorages(t *testing.T) {

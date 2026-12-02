@@ -14,6 +14,7 @@ import (
 	colorpb "google.golang.org/genproto/googleapis/type/color"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
+	"google.golang.org/protobuf/proto"
 	"google.golang.org/protobuf/types/known/fieldmaskpb"
 
 	apipb "github.com/usememos/memos/proto/gen/api"
@@ -937,6 +938,77 @@ func TestUpdateInstanceSetting(t *testing.T) {
 		}
 		require.Equal(t, 2, s3StorageCount, "changing the S3 namespace must preserve the previous storage")
 		require.True(t, previousStorageFound)
+	})
+
+	t.Run("UpdateInstanceSetting - WebDAV password is write-only and preserved on empty", func(t *testing.T) {
+		ts := NewTestService(t)
+		defer ts.Cleanup()
+
+		hostUser, err := ts.CreateHostUser(ctx, "admin")
+		require.NoError(t, err)
+		adminCtx := ts.CreateUserContext(ctx, hostUser.ID)
+
+		webDAVStorage := &apipb.InstanceSetting_Storage{
+			Id:   "webdav-main",
+			Name: "WebDAV",
+			Type: apipb.InstanceSetting_WEBDAV,
+			Config: &apipb.InstanceSetting_Storage_WebdavConfig{
+				WebdavConfig: &apipb.InstanceSetting_Storage_WebDAVConfig{
+					Endpoint: "https://dav.example.com",
+					RootPath: "memos/attachments",
+					Username: "memos",
+					Password: "dav-secret",
+				},
+			},
+		}
+		_, err = ts.Service.UpdateInstanceSetting(adminCtx, &apipb.UpdateInstanceSettingRequest{
+			InstanceSetting: &apipb.InstanceSetting{
+				Name: "instance/settings/STORAGE",
+				Value: &apipb.InstanceSetting_StorageSetting_{
+					StorageSetting: &apipb.InstanceSetting_StorageSetting{
+						Storages:         []*apipb.InstanceSetting_Storage{webDAVStorage},
+						DefaultStorageId: webDAVStorage.Id,
+					},
+				},
+			},
+		})
+		require.NoError(t, err)
+
+		resp, err := ts.Service.GetInstanceSetting(adminCtx, &apipb.GetInstanceSettingRequest{
+			Name: "instance/settings/STORAGE",
+		})
+		require.NoError(t, err)
+		defaultStorage := resp.GetStorageSetting().GetStorages()[0]
+		require.Equal(t, apipb.InstanceSetting_WEBDAV, defaultStorage.GetType())
+		require.Empty(t, defaultStorage.GetWebdavConfig().GetPassword(),
+			"WebDAV password must never be returned in responses")
+
+		// Update with an empty password; the stored credential must be preserved.
+		// Keep endpoint and root unchanged so the storage identity (which hashes
+		// the namespace) stays stable across the edit.
+		updated := proto.CloneOf(webDAVStorage)
+		updated.GetWebdavConfig().Password = ""
+		updated.GetWebdavConfig().InsecureSkipTlsVerify = true
+		_, err = ts.Service.UpdateInstanceSetting(adminCtx, &apipb.UpdateInstanceSettingRequest{
+			InstanceSetting: &apipb.InstanceSetting{
+				Name: "instance/settings/STORAGE",
+				Value: &apipb.InstanceSetting_StorageSetting_{
+					StorageSetting: &apipb.InstanceSetting_StorageSetting{
+						Storages:         []*apipb.InstanceSetting_Storage{updated},
+						DefaultStorageId: updated.Id,
+					},
+				},
+			},
+		})
+		require.NoError(t, err)
+
+		stored, err := ts.Store.GetInstanceStorageSetting(ctx)
+		require.NoError(t, err)
+		resolved := store.FindStorage(stored, webDAVStorage.Id)
+		require.NotNil(t, resolved)
+		require.Equal(t, "dav-secret", resolved.GetWebdavConfig().GetPassword(),
+			"existing WebDAV password must be preserved when an empty value is sent")
+		require.True(t, resolved.GetWebdavConfig().GetInsecureSkipTlsVerify())
 	})
 
 	t.Run("UpdateInstanceSetting - AI provider keys are write-only and preserved on empty", func(t *testing.T) {

@@ -143,38 +143,38 @@ func saveAttachmentContent(
 		create.Reference = internalPath
 		create.Blob = nil
 		create.StorageType = storepb.AttachmentStorageType_LOCAL
-	} else if defaultStorage.Type == storepb.StorageType_STORAGE_TYPE_S3 {
+	} else if defaultStorage.Type == storepb.StorageType_STORAGE_TYPE_S3 || defaultStorage.Type == storepb.StorageType_STORAGE_TYPE_WEBDAV {
 		driver, err := stores.StorageDriver(ctx, defaultStorage)
 		if err != nil {
 			return errors.Wrap(err, "failed to create storage driver")
 		}
 
-		filepathTemplate := instanceStorageSetting.FilepathTemplate
-		if !strings.Contains(filepathTemplate, "{filename}") {
-			filepathTemplate = filepath.Join(filepathTemplate, "{filename}")
-		}
-		objectKey := replaceFilenameWithPathTemplate(filepathTemplate, create.Filename)
-		if !strings.Contains(filepathTemplate, "{uuid}") {
-			// PutObject overwrites silently, and two users can pick the same
-			// filename in the same second, so a template without a random
-			// component gets the attachment UID appended to keep keys unique.
-			ext := filepath.Ext(objectKey)
-			objectKey = strings.TrimSuffix(objectKey, ext) + "_" + create.UID + ext
-		}
+		objectKey := buildRemoteObjectKey(instanceStorageSetting.FilepathTemplate, create.Filename, create.UID)
 		key, err := driver.UploadObject(ctx, objectKey, create.Type, content)
 		if err != nil {
 			return errors.Wrap(err, "failed to upload via storage driver")
 		}
 
-		// S3 attachments carry no reference; they are served via the authenticated file route.
+		// Remote attachments carry no reference URL; they are served via the
+		// authenticated file route through their registered storage.
 		create.Blob = nil
-		create.StorageType = storepb.AttachmentStorageType_S3
 		payload := ensureAttachmentPayload(create.Payload)
-		payload.Payload = &storepb.AttachmentPayload_S3Object_{
-			S3Object: &storepb.AttachmentPayload_S3Object{
-				Key:       key,
-				StorageId: defaultStorage.Id,
-			},
+		if defaultStorage.Type == storepb.StorageType_STORAGE_TYPE_S3 {
+			create.StorageType = storepb.AttachmentStorageType_S3
+			payload.Payload = &storepb.AttachmentPayload_S3Object_{
+				S3Object: &storepb.AttachmentPayload_S3Object{
+					Key:       key,
+					StorageId: defaultStorage.Id,
+				},
+			}
+		} else {
+			create.StorageType = storepb.AttachmentStorageType_WEBDAV
+			payload.Payload = &storepb.AttachmentPayload_RemoteObject_{
+				RemoteObject: &storepb.AttachmentPayload_RemoteObject{
+					Path:      key,
+					StorageId: defaultStorage.Id,
+				},
+			}
 		}
 		create.Payload = payload
 	} else {
@@ -194,7 +194,9 @@ func cleanupSavedAttachmentBlob(
 	attachment *store.Attachment,
 	instanceStorageSetting *storepb.InstanceStorageSetting,
 ) (bool, error) {
-	if attachment == nil || (attachment.StorageType != storepb.AttachmentStorageType_LOCAL && attachment.StorageType != storepb.AttachmentStorageType_S3) {
+	if attachment == nil || (attachment.StorageType != storepb.AttachmentStorageType_LOCAL &&
+		attachment.StorageType != storepb.AttachmentStorageType_S3 &&
+		attachment.StorageType != storepb.AttachmentStorageType_WEBDAV) {
 		return false, nil
 	}
 
@@ -229,6 +231,15 @@ func hasSameManagedStorageObject(left, right *store.Attachment) bool {
 		}
 
 		return leftObject.Key == rightObject.Key && leftObject.StorageId == rightObject.StorageId
+	case storepb.AttachmentStorageType_WEBDAV:
+		leftObject, rightObject := left.Payload.GetRemoteObject(), right.Payload.GetRemoteObject()
+		if leftObject == nil || rightObject == nil {
+			return false
+		}
+		if leftObject.Path == "" || rightObject.Path == "" {
+			return false
+		}
+		return leftObject.Path == rightObject.Path && leftObject.StorageId == rightObject.StorageId
 	default:
 		return false
 	}
@@ -291,14 +302,14 @@ func (s *APIService) openAttachmentContent(ctx context.Context, attachment *stor
 			return nil, errors.Wrap(err, "failed to open the file")
 		}
 		return file, nil
-	case storepb.AttachmentStorageType_S3:
-		driver, s3Object, err := s.Store.ResolveAttachmentS3Driver(ctx, attachment)
+	case storepb.AttachmentStorageType_S3, storepb.AttachmentStorageType_WEBDAV:
+		driver, objectKey, err := s.Store.ResolveAttachmentObjectDriver(ctx, attachment)
 		if err != nil {
-			return nil, errors.Wrap(err, "failed to resolve S3 attachment driver")
+			return nil, errors.Wrap(err, "failed to resolve attachment storage driver")
 		}
-		object, err := driver.GetObjectStream(ctx, s3Object.Key, "")
+		object, err := driver.GetObjectStream(ctx, objectKey, "")
 		if err != nil {
-			return nil, errors.Wrap(err, "failed to stream object from S3")
+			return nil, errors.Wrap(err, "failed to stream object from remote storage")
 		}
 		return object.Body, nil
 	default:
@@ -318,6 +329,23 @@ func (s *APIService) openAttachmentContent(ctx context.Context, attachment *stor
 }
 
 var fileKeyPattern = regexp.MustCompile(`\{[a-z]{1,9}\}`)
+
+// buildRemoteObjectKey renders the instance path template for an object in a
+// remote storage. The template always carries {filename}; when it has no
+// random component the attachment UID is appended to the stem so two uploads
+// of the same filename (from two users or the same user twice) never share a
+// key, since PUT/MOVE would otherwise overwrite silently.
+func buildRemoteObjectKey(filepathTemplate, filename, uid string) string {
+	if !strings.Contains(filepathTemplate, "{filename}") {
+		filepathTemplate = filepath.Join(filepathTemplate, "{filename}")
+	}
+	objectKey := filepath.ToSlash(replaceFilenameWithPathTemplate(filepathTemplate, filename))
+	if !strings.Contains(filepathTemplate, "{uuid}") {
+		ext := filepath.Ext(objectKey)
+		objectKey = strings.TrimSuffix(objectKey, ext) + "_" + uid + ext
+	}
+	return objectKey
+}
 
 func replaceFilenameWithPathTemplate(path, filename string) string {
 	t := time.Now()

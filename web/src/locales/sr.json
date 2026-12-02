@@ -1070,7 +1070,21 @@
       "use-path-style": "Користите URLс у стилу путање",
       "use-path-style-description": "Омогућите ово за провајдере као што су MinIO или неке S3 компатибилне услуге које не подржавају сегменте у виртуелном хостингу.",
       "insecure-skip-tls-verify": "Прескочи TLS верификацију",
-      "insecure-skip-tls-verify-description": "Онемогући TLS верификацију сертификата за крајњу тачку S3. Омогући само за поуздане крајње тачке које користе самопотписани сертификат; ово уклања заштиту од посредничких напада."
+      "insecure-skip-tls-verify-description": "Онемогући TLS верификацију сертификата за крајњу тачку S3. Омогући само за поуздане крајње тачке које користе самопотписани сертификат; ово уклања заштиту од посредничких напада.",
+      "type-webdav": "WebDAV storage",
+      "webdav-configuration": "WebDAV configuration",
+      "webdav-configuration-description": "Configure a WebDAV-accessible server for new attachments.",
+      "webdav-description": "Store new attachments on a WebDAV-accessible remote server.",
+      "webdav-endpoint-description": "Base URL of the WebDAV server, such as https://dav.example.com.",
+      "webdav-insecure-skip-tls-verify-description": "Disable TLS certificate verification for the WebDAV endpoint. Enable only for trusted endpoints using a self-signed certificate; this removes protection against man-in-the-middle attacks.",
+      "webdav-note-access": "Attachments are served through the authenticated file route; the server never exposes WebDAV credentials or direct URLs.",
+      "webdav-note-config": "Requires a reachable endpoint, a root collection, and server network access.",
+      "webdav-password": "Password",
+      "webdav-password-description": "Password for HTTP basic authentication. Leave blank to keep the stored password; leave both blank for anonymous access.",
+      "webdav-root-path": "Root path",
+      "webdav-root-path-description": "Server-side collection all attachment paths are joined under. The server generates every path and keeps it inside this root.",
+      "webdav-username": "Username",
+      "webdav-username-description": "Username for HTTP basic authentication. Empty means anonymous access."
     },
     "system": {
       "additional-script": "Додатна скрипта",

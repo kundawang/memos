@@ -18,6 +18,10 @@ func TestConversionRoundTrips(t *testing.T) {
 		AccessKeyId: "AKID", AccessKeySecret: "secret", Endpoint: "https://s3.example.com", Region: "auto",
 		Bucket: "memos", UsePathStyle: true, InsecureSkipTlsVerify: true,
 	}
+	webdav := &storepb.StorageWebDAVConfig{
+		Endpoint: "https://dav.example.com", RootPath: "memos/attachments",
+		Username: "memos", Password: "dav-secret", InsecureSkipTlsVerify: true,
+	}
 	settings := []*storepb.InstanceSetting{
 		{Key: storepb.InstanceSettingKey_GENERAL, Value: &storepb.InstanceSetting_GeneralSetting{GeneralSetting: &storepb.InstanceGeneralSetting{
 			DisallowUserRegistration: true, DisallowPasswordAuth: true, AdditionalScript: "s", AdditionalStyle: "c",
@@ -29,6 +33,7 @@ func TestConversionRoundTrips(t *testing.T) {
 			Storages: []*storepb.Storage{
 				{Id: "s3", Name: "Archive", Type: storepb.StorageType_STORAGE_TYPE_S3, Config: &storepb.Storage_S3Config{S3Config: proto.CloneOf(s3)}},
 				{Id: "local", Name: "Local", Type: storepb.StorageType_STORAGE_TYPE_LOCAL},
+				{Id: "webdav", Name: "WebDAV", Type: storepb.StorageType_STORAGE_TYPE_WEBDAV, Config: &storepb.Storage_WebdavConfig{WebdavConfig: proto.CloneOf(webdav)}},
 			},
 			DefaultStorageId: "s3",
 		}}},

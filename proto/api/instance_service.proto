@@ -136,6 +136,9 @@ message InstanceProfile {
 
     // Whether AIService.SuggestTags is available.
     bool tag_suggestions = 2;
+
+    // Whether AIService.ExtractActionItems and AIService.ConfirmActionItems are available.
+    bool action_item_extraction = 3;
   }
 }
 

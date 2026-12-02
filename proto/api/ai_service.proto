@@ -3,9 +3,11 @@ syntax = "proto3";
 package memos.api;
 
 import "api/instance_service.proto";
+import "api/memo_service.proto";
 import "google/api/annotations.proto";
 import "google/api/client.proto";
 import "google/api/field_behavior.proto";
+import "google/protobuf/timestamp.proto";
 
 option go_package = "gen/api";
 
@@ -28,6 +30,27 @@ service AIService {
     };
     option (google.api.method_signature) = "content,candidate_tags";
     option (google.api.method_signature) = "content";
+  }
+  // ExtractActionItems asks the configured text model for structured action
+  // items in one memo the caller may edit. It only previews candidates: no
+  // memo content is written, and the model is called once per request.
+  rpc ExtractActionItems(ExtractActionItemsRequest) returns (ExtractActionItemsResponse) {
+    option (google.api.http) = {
+      post: "/api/ai:extractActionItems"
+      body: "*"
+    };
+    option (google.api.method_signature) = "memo";
+  }
+  // ConfirmActionItems appends the selected preview candidates to the memo as
+  // a Markdown task list. The append succeeds only when the memo's content
+  // still matches the version fingerprint the preview returned; a concurrent
+  // edit is rejected with a conflict and the original content is untouched.
+  rpc ConfirmActionItems(ConfirmActionItemsRequest) returns (ConfirmActionItemsResponse) {
+    option (google.api.http) = {
+      post: "/api/ai:confirmActionItems"
+      body: "*"
+    };
+    option (google.api.method_signature) = "memo,version,items";
   }
   // ListAIProviderTypes describes the AI provider types this server supports: each type's default endpoint,
   // key rules and capabilities. The caller must be an administrator.
@@ -146,4 +169,64 @@ message TranscriptionAudio {
 
   // Optional. The MIME type of the audio. If empty, the service detects it from the content.
   string content_type = 4 [(google.api.field_behavior) = OPTIONAL];
+}
+
+// Request message for AIService.ExtractActionItems.
+message ExtractActionItemsRequest {
+  // Required. The memo to extract action items from, in the form `memos/{memo UID}`.
+  // The caller must be allowed to edit the memo; only that memo's bounded body is sent to the model.
+  string memo = 1 [(google.api.field_behavior) = REQUIRED];
+}
+
+// ActionItemCandidate is one deduplicated action the model found in a memo.
+message ActionItemCandidate {
+  // The action as a short imperative sentence, in the language of the memo.
+  string text = 1;
+
+  // A verbatim excerpt of the memo passage the action was derived from. Empty when no excerpt could be verified.
+  string source_snippet = 2;
+}
+
+// Response message for AIService.ExtractActionItems.
+message ExtractActionItemsResponse {
+  // Deduped candidates in model order, each with its source excerpt. At most 10.
+  repeated ActionItemCandidate candidates = 1;
+
+  // Opaque fingerprint of the memo content the candidates were extracted from.
+  // Echo it as ConfirmActionItemsRequest.version; a memo edited after the preview is rejected as a conflict.
+  string version = 2;
+
+  // The memo's last update time at extraction, for conflict diagnostics.
+  google.protobuf.Timestamp memo_update_time = 3;
+
+  // Whether the memo body exceeded the bounded input length and only its prefix was sent to the model.
+  bool truncated = 4;
+}
+
+// Request message for AIService.ConfirmActionItems.
+message ConfirmActionItemsRequest {
+  // Required. The memo the preview was produced for, in the form `memos/{memo UID}`.
+  string memo = 1 [(google.api.field_behavior) = REQUIRED];
+
+  // Required. The version fingerprint returned by ExtractActionItems.
+  string version = 2 [(google.api.field_behavior) = REQUIRED];
+
+  // The candidates the user selected, identified by their exact preview text.
+  // At least one item is required and at most 10 are appended.
+  repeated ActionItemSelection items = 3;
+}
+
+// ActionItemSelection identifies one preview candidate the user confirmed.
+message ActionItemSelection {
+  // The exact candidate text from the ExtractActionItems response.
+  string text = 1 [(google.api.field_behavior) = REQUIRED];
+}
+
+// Response message for AIService.ConfirmActionItems.
+message ConfirmActionItemsResponse {
+  // The updated memo with the selected candidates appended as a task list.
+  Memo memo = 1;
+
+  // The number of task lines appended to the memo.
+  int32 appended_count = 2;
 }

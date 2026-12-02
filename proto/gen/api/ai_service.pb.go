@@ -10,6 +10,7 @@ import (
 	_ "google.golang.org/genproto/googleapis/api/annotations"
 	protoreflect "google.golang.org/protobuf/reflect/protoreflect"
 	protoimpl "google.golang.org/protobuf/runtime/protoimpl"
+	timestamppb "google.golang.org/protobuf/types/known/timestamppb"
 	reflect "reflect"
 	sync "sync"
 	unsafe "unsafe"
@@ -695,11 +696,353 @@ func (*TranscriptionAudio_Content) isTranscriptionAudio_Source() {}
 
 func (*TranscriptionAudio_Uri) isTranscriptionAudio_Source() {}
 
+// Request message for AIService.ExtractActionItems.
+type ExtractActionItemsRequest struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// Required. The memo to extract action items from, in the form `memos/{memo UID}`.
+	// The caller must be allowed to edit the memo; only that memo's bounded body is sent to the model.
+	Memo          string `protobuf:"bytes,1,opt,name=memo,proto3" json:"memo,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ExtractActionItemsRequest) Reset() {
+	*x = ExtractActionItemsRequest{}
+	mi := &file_api_ai_service_proto_msgTypes[11]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ExtractActionItemsRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ExtractActionItemsRequest) ProtoMessage() {}
+
+func (x *ExtractActionItemsRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_api_ai_service_proto_msgTypes[11]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ExtractActionItemsRequest.ProtoReflect.Descriptor instead.
+func (*ExtractActionItemsRequest) Descriptor() ([]byte, []int) {
+	return file_api_ai_service_proto_rawDescGZIP(), []int{11}
+}
+
+func (x *ExtractActionItemsRequest) GetMemo() string {
+	if x != nil {
+		return x.Memo
+	}
+	return ""
+}
+
+// ActionItemCandidate is one deduplicated action the model found in a memo.
+type ActionItemCandidate struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// The action as a short imperative sentence, in the language of the memo.
+	Text string `protobuf:"bytes,1,opt,name=text,proto3" json:"text,omitempty"`
+	// A verbatim excerpt of the memo passage the action was derived from. Empty when no excerpt could be verified.
+	SourceSnippet string `protobuf:"bytes,2,opt,name=source_snippet,json=sourceSnippet,proto3" json:"source_snippet,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ActionItemCandidate) Reset() {
+	*x = ActionItemCandidate{}
+	mi := &file_api_ai_service_proto_msgTypes[12]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ActionItemCandidate) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ActionItemCandidate) ProtoMessage() {}
+
+func (x *ActionItemCandidate) ProtoReflect() protoreflect.Message {
+	mi := &file_api_ai_service_proto_msgTypes[12]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ActionItemCandidate.ProtoReflect.Descriptor instead.
+func (*ActionItemCandidate) Descriptor() ([]byte, []int) {
+	return file_api_ai_service_proto_rawDescGZIP(), []int{12}
+}
+
+func (x *ActionItemCandidate) GetText() string {
+	if x != nil {
+		return x.Text
+	}
+	return ""
+}
+
+func (x *ActionItemCandidate) GetSourceSnippet() string {
+	if x != nil {
+		return x.SourceSnippet
+	}
+	return ""
+}
+
+// Response message for AIService.ExtractActionItems.
+type ExtractActionItemsResponse struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// Deduped candidates in model order, each with its source excerpt. At most 10.
+	Candidates []*ActionItemCandidate `protobuf:"bytes,1,rep,name=candidates,proto3" json:"candidates,omitempty"`
+	// Opaque fingerprint of the memo content the candidates were extracted from.
+	// Echo it as ConfirmActionItemsRequest.version; a memo edited after the preview is rejected as a conflict.
+	Version string `protobuf:"bytes,2,opt,name=version,proto3" json:"version,omitempty"`
+	// The memo's last update time at extraction, for conflict diagnostics.
+	MemoUpdateTime *timestamppb.Timestamp `protobuf:"bytes,3,opt,name=memo_update_time,json=memoUpdateTime,proto3" json:"memo_update_time,omitempty"`
+	// Whether the memo body exceeded the bounded input length and only its prefix was sent to the model.
+	Truncated     bool `protobuf:"varint,4,opt,name=truncated,proto3" json:"truncated,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ExtractActionItemsResponse) Reset() {
+	*x = ExtractActionItemsResponse{}
+	mi := &file_api_ai_service_proto_msgTypes[13]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ExtractActionItemsResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ExtractActionItemsResponse) ProtoMessage() {}
+
+func (x *ExtractActionItemsResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_api_ai_service_proto_msgTypes[13]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ExtractActionItemsResponse.ProtoReflect.Descriptor instead.
+func (*ExtractActionItemsResponse) Descriptor() ([]byte, []int) {
+	return file_api_ai_service_proto_rawDescGZIP(), []int{13}
+}
+
+func (x *ExtractActionItemsResponse) GetCandidates() []*ActionItemCandidate {
+	if x != nil {
+		return x.Candidates
+	}
+	return nil
+}
+
+func (x *ExtractActionItemsResponse) GetVersion() string {
+	if x != nil {
+		return x.Version
+	}
+	return ""
+}
+
+func (x *ExtractActionItemsResponse) GetMemoUpdateTime() *timestamppb.Timestamp {
+	if x != nil {
+		return x.MemoUpdateTime
+	}
+	return nil
+}
+
+func (x *ExtractActionItemsResponse) GetTruncated() bool {
+	if x != nil {
+		return x.Truncated
+	}
+	return false
+}
+
+// Request message for AIService.ConfirmActionItems.
+type ConfirmActionItemsRequest struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// Required. The memo the preview was produced for, in the form `memos/{memo UID}`.
+	Memo string `protobuf:"bytes,1,opt,name=memo,proto3" json:"memo,omitempty"`
+	// Required. The version fingerprint returned by ExtractActionItems.
+	Version string `protobuf:"bytes,2,opt,name=version,proto3" json:"version,omitempty"`
+	// The candidates the user selected, identified by their exact preview text.
+	// At least one item is required and at most 10 are appended.
+	Items         []*ActionItemSelection `protobuf:"bytes,3,rep,name=items,proto3" json:"items,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ConfirmActionItemsRequest) Reset() {
+	*x = ConfirmActionItemsRequest{}
+	mi := &file_api_ai_service_proto_msgTypes[14]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ConfirmActionItemsRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ConfirmActionItemsRequest) ProtoMessage() {}
+
+func (x *ConfirmActionItemsRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_api_ai_service_proto_msgTypes[14]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ConfirmActionItemsRequest.ProtoReflect.Descriptor instead.
+func (*ConfirmActionItemsRequest) Descriptor() ([]byte, []int) {
+	return file_api_ai_service_proto_rawDescGZIP(), []int{14}
+}
+
+func (x *ConfirmActionItemsRequest) GetMemo() string {
+	if x != nil {
+		return x.Memo
+	}
+	return ""
+}
+
+func (x *ConfirmActionItemsRequest) GetVersion() string {
+	if x != nil {
+		return x.Version
+	}
+	return ""
+}
+
+func (x *ConfirmActionItemsRequest) GetItems() []*ActionItemSelection {
+	if x != nil {
+		return x.Items
+	}
+	return nil
+}
+
+// ActionItemSelection identifies one preview candidate the user confirmed.
+type ActionItemSelection struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// The exact candidate text from the ExtractActionItems response.
+	Text          string `protobuf:"bytes,1,opt,name=text,proto3" json:"text,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ActionItemSelection) Reset() {
+	*x = ActionItemSelection{}
+	mi := &file_api_ai_service_proto_msgTypes[15]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ActionItemSelection) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ActionItemSelection) ProtoMessage() {}
+
+func (x *ActionItemSelection) ProtoReflect() protoreflect.Message {
+	mi := &file_api_ai_service_proto_msgTypes[15]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ActionItemSelection.ProtoReflect.Descriptor instead.
+func (*ActionItemSelection) Descriptor() ([]byte, []int) {
+	return file_api_ai_service_proto_rawDescGZIP(), []int{15}
+}
+
+func (x *ActionItemSelection) GetText() string {
+	if x != nil {
+		return x.Text
+	}
+	return ""
+}
+
+// Response message for AIService.ConfirmActionItems.
+type ConfirmActionItemsResponse struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// The updated memo with the selected candidates appended as a task list.
+	Memo *Memo `protobuf:"bytes,1,opt,name=memo,proto3" json:"memo,omitempty"`
+	// The number of task lines appended to the memo.
+	AppendedCount int32 `protobuf:"varint,2,opt,name=appended_count,json=appendedCount,proto3" json:"appended_count,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ConfirmActionItemsResponse) Reset() {
+	*x = ConfirmActionItemsResponse{}
+	mi := &file_api_ai_service_proto_msgTypes[16]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ConfirmActionItemsResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ConfirmActionItemsResponse) ProtoMessage() {}
+
+func (x *ConfirmActionItemsResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_api_ai_service_proto_msgTypes[16]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ConfirmActionItemsResponse.ProtoReflect.Descriptor instead.
+func (*ConfirmActionItemsResponse) Descriptor() ([]byte, []int) {
+	return file_api_ai_service_proto_rawDescGZIP(), []int{16}
+}
+
+func (x *ConfirmActionItemsResponse) GetMemo() *Memo {
+	if x != nil {
+		return x.Memo
+	}
+	return nil
+}
+
+func (x *ConfirmActionItemsResponse) GetAppendedCount() int32 {
+	if x != nil {
+		return x.AppendedCount
+	}
+	return 0
+}
+
 var File_api_ai_service_proto protoreflect.FileDescriptor
 
 const file_api_ai_service_proto_rawDesc = "" +
 	"\n" +
-	"\x14api/ai_service.proto\x12\tmemos.api\x1a\x1aapi/instance_service.proto\x1a\x1cgoogle/api/annotations.proto\x1a\x17google/api/client.proto\x1a\x1fgoogle/api/field_behavior.proto\"\x1c\n" +
+	"\x14api/ai_service.proto\x12\tmemos.api\x1a\x1aapi/instance_service.proto\x1a\x16api/memo_service.proto\x1a\x1cgoogle/api/annotations.proto\x1a\x17google/api/client.proto\x1a\x1fgoogle/api/field_behavior.proto\x1a\x1fgoogle/protobuf/timestamp.proto\"\x1c\n" +
 	"\x1aListAIProviderTypesRequest\"c\n" +
 	"\x1bListAIProviderTypesResponse\x12D\n" +
 	"\x0eprovider_types\x18\x01 \x03(\v2\x1d.memos.api.AIProviderTypeInfoR\rproviderTypes\"\x9b\x02\n" +
@@ -732,15 +1075,38 @@ const file_api_ai_service_proto_rawDesc = "" +
 	"\x03uri\x18\x02 \x01(\tH\x00R\x03uri\x12\x1f\n" +
 	"\bfilename\x18\x03 \x01(\tB\x03\xe0A\x01R\bfilename\x12&\n" +
 	"\fcontent_type\x18\x04 \x01(\tB\x03\xe0A\x01R\vcontentTypeB\b\n" +
-	"\x06source*^\n" +
+	"\x06source\"4\n" +
+	"\x19ExtractActionItemsRequest\x12\x17\n" +
+	"\x04memo\x18\x01 \x01(\tB\x03\xe0A\x02R\x04memo\"P\n" +
+	"\x13ActionItemCandidate\x12\x12\n" +
+	"\x04text\x18\x01 \x01(\tR\x04text\x12%\n" +
+	"\x0esource_snippet\x18\x02 \x01(\tR\rsourceSnippet\"\xda\x01\n" +
+	"\x1aExtractActionItemsResponse\x12>\n" +
+	"\n" +
+	"candidates\x18\x01 \x03(\v2\x1e.memos.api.ActionItemCandidateR\n" +
+	"candidates\x12\x18\n" +
+	"\aversion\x18\x02 \x01(\tR\aversion\x12D\n" +
+	"\x10memo_update_time\x18\x03 \x01(\v2\x1a.google.protobuf.TimestampR\x0ememoUpdateTime\x12\x1c\n" +
+	"\ttruncated\x18\x04 \x01(\bR\ttruncated\"\x89\x01\n" +
+	"\x19ConfirmActionItemsRequest\x12\x17\n" +
+	"\x04memo\x18\x01 \x01(\tB\x03\xe0A\x02R\x04memo\x12\x1d\n" +
+	"\aversion\x18\x02 \x01(\tB\x03\xe0A\x02R\aversion\x124\n" +
+	"\x05items\x18\x03 \x03(\v2\x1e.memos.api.ActionItemSelectionR\x05items\".\n" +
+	"\x13ActionItemSelection\x12\x17\n" +
+	"\x04text\x18\x01 \x01(\tB\x03\xe0A\x02R\x04text\"h\n" +
+	"\x1aConfirmActionItemsResponse\x12#\n" +
+	"\x04memo\x18\x01 \x01(\v2\x0f.memos.api.MemoR\x04memo\x12%\n" +
+	"\x0eappended_count\x18\x02 \x01(\x05R\rappendedCount*^\n" +
 	"\x10AICapabilityKind\x12\"\n" +
 	"\x1eAI_CAPABILITY_KIND_UNSPECIFIED\x10\x00\x12\x13\n" +
 	"\x0fTEXT_GENERATION\x10\x01\x12\x11\n" +
-	"\rTRANSCRIPTION\x10\x022\xbd\x04\n" +
+	"\rTRANSCRIPTION\x10\x022\xef\x06\n" +
 	"\tAIService\x12p\n" +
 	"\n" +
 	"Transcribe\x12\x1c.memos.api.TranscribeRequest\x1a\x1d.memos.api.TranscribeResponse\"%\xdaA\x05audio\x82\xd3\xe4\x93\x02\x17:\x01*\"\x12/api/ai:transcribe\x12\x8f\x01\n" +
-	"\vSuggestTags\x12\x1d.memos.api.SuggestTagsRequest\x1a\x1e.memos.api.SuggestTagsResponse\"A\xdaA\x16content,candidate_tags\xdaA\acontent\x82\xd3\xe4\x93\x02\x18:\x01*\"\x13/api/ai:suggestTags\x12\x83\x01\n" +
+	"\vSuggestTags\x12\x1d.memos.api.SuggestTagsRequest\x1a\x1e.memos.api.SuggestTagsResponse\"A\xdaA\x16content,candidate_tags\xdaA\acontent\x82\xd3\xe4\x93\x02\x18:\x01*\"\x13/api/ai:suggestTags\x12\x8f\x01\n" +
+	"\x12ExtractActionItems\x12$.memos.api.ExtractActionItemsRequest\x1a%.memos.api.ExtractActionItemsResponse\",\xdaA\x04memo\x82\xd3\xe4\x93\x02\x1f:\x01*\"\x1a/api/ai:extractActionItems\x12\x9d\x01\n" +
+	"\x12ConfirmActionItems\x12$.memos.api.ConfirmActionItemsRequest\x1a%.memos.api.ConfirmActionItemsResponse\":\xdaA\x12memo,version,items\x82\xd3\xe4\x93\x02\x1f:\x01*\"\x1a/api/ai:confirmActionItems\x12\x83\x01\n" +
 	"\x13ListAIProviderTypes\x12%.memos.api.ListAIProviderTypesRequest\x1a&.memos.api.ListAIProviderTypesResponse\"\x1d\x82\xd3\xe4\x93\x02\x17\x12\x15/api/ai/providerTypes\x12\xa5\x01\n" +
 	"\x14ListAIProviderModels\x12&.memos.api.ListAIProviderModelsRequest\x1a'.memos.api.ListAIProviderModelsResponse\"<\xdaA\vprovider_id\x82\xd3\xe4\x93\x02(\x12&/api/ai/providers/{provider_id}/modelsB\x8d\x01\n" +
 	"\rcom.memos.apiB\x0eAiServiceProtoP\x01Z'github.com/usememos/memos/proto/gen/api\xa2\x02\x03MAX\xaa\x02\tMemos.Api\xca\x02\tMemos\\Api\xe2\x02\x15Memos\\Api\\GPBMetadata\xea\x02\n" +
@@ -759,7 +1125,7 @@ func file_api_ai_service_proto_rawDescGZIP() []byte {
 }
 
 var file_api_ai_service_proto_enumTypes = make([]protoimpl.EnumInfo, 1)
-var file_api_ai_service_proto_msgTypes = make([]protoimpl.MessageInfo, 11)
+var file_api_ai_service_proto_msgTypes = make([]protoimpl.MessageInfo, 17)
 var file_api_ai_service_proto_goTypes = []any{
 	(AICapabilityKind)(0),                // 0: memos.api.AICapabilityKind
 	(*ListAIProviderTypesRequest)(nil),   // 1: memos.api.ListAIProviderTypesRequest
@@ -773,27 +1139,43 @@ var file_api_ai_service_proto_goTypes = []any{
 	(*TranscribeRequest)(nil),            // 9: memos.api.TranscribeRequest
 	(*TranscribeResponse)(nil),           // 10: memos.api.TranscribeResponse
 	(*TranscriptionAudio)(nil),           // 11: memos.api.TranscriptionAudio
-	(InstanceSetting_AIProviderType)(0),  // 12: memos.api.InstanceSetting.AIProviderType
+	(*ExtractActionItemsRequest)(nil),    // 12: memos.api.ExtractActionItemsRequest
+	(*ActionItemCandidate)(nil),          // 13: memos.api.ActionItemCandidate
+	(*ExtractActionItemsResponse)(nil),   // 14: memos.api.ExtractActionItemsResponse
+	(*ConfirmActionItemsRequest)(nil),    // 15: memos.api.ConfirmActionItemsRequest
+	(*ActionItemSelection)(nil),          // 16: memos.api.ActionItemSelection
+	(*ConfirmActionItemsResponse)(nil),   // 17: memos.api.ConfirmActionItemsResponse
+	(InstanceSetting_AIProviderType)(0),  // 18: memos.api.InstanceSetting.AIProviderType
+	(*timestamppb.Timestamp)(nil),        // 19: google.protobuf.Timestamp
+	(*Memo)(nil),                         // 20: memos.api.Memo
 }
 var file_api_ai_service_proto_depIdxs = []int32{
 	3,  // 0: memos.api.ListAIProviderTypesResponse.provider_types:type_name -> memos.api.AIProviderTypeInfo
-	12, // 1: memos.api.AIProviderTypeInfo.type:type_name -> memos.api.InstanceSetting.AIProviderType
+	18, // 1: memos.api.AIProviderTypeInfo.type:type_name -> memos.api.InstanceSetting.AIProviderType
 	4,  // 2: memos.api.AIProviderTypeInfo.capabilities:type_name -> memos.api.AICapability
 	0,  // 3: memos.api.AICapability.kind:type_name -> memos.api.AICapabilityKind
 	11, // 4: memos.api.TranscribeRequest.audio:type_name -> memos.api.TranscriptionAudio
-	9,  // 5: memos.api.AIService.Transcribe:input_type -> memos.api.TranscribeRequest
-	7,  // 6: memos.api.AIService.SuggestTags:input_type -> memos.api.SuggestTagsRequest
-	1,  // 7: memos.api.AIService.ListAIProviderTypes:input_type -> memos.api.ListAIProviderTypesRequest
-	5,  // 8: memos.api.AIService.ListAIProviderModels:input_type -> memos.api.ListAIProviderModelsRequest
-	10, // 9: memos.api.AIService.Transcribe:output_type -> memos.api.TranscribeResponse
-	8,  // 10: memos.api.AIService.SuggestTags:output_type -> memos.api.SuggestTagsResponse
-	2,  // 11: memos.api.AIService.ListAIProviderTypes:output_type -> memos.api.ListAIProviderTypesResponse
-	6,  // 12: memos.api.AIService.ListAIProviderModels:output_type -> memos.api.ListAIProviderModelsResponse
-	9,  // [9:13] is the sub-list for method output_type
-	5,  // [5:9] is the sub-list for method input_type
-	5,  // [5:5] is the sub-list for extension type_name
-	5,  // [5:5] is the sub-list for extension extendee
-	0,  // [0:5] is the sub-list for field type_name
+	13, // 5: memos.api.ExtractActionItemsResponse.candidates:type_name -> memos.api.ActionItemCandidate
+	19, // 6: memos.api.ExtractActionItemsResponse.memo_update_time:type_name -> google.protobuf.Timestamp
+	16, // 7: memos.api.ConfirmActionItemsRequest.items:type_name -> memos.api.ActionItemSelection
+	20, // 8: memos.api.ConfirmActionItemsResponse.memo:type_name -> memos.api.Memo
+	9,  // 9: memos.api.AIService.Transcribe:input_type -> memos.api.TranscribeRequest
+	7,  // 10: memos.api.AIService.SuggestTags:input_type -> memos.api.SuggestTagsRequest
+	12, // 11: memos.api.AIService.ExtractActionItems:input_type -> memos.api.ExtractActionItemsRequest
+	15, // 12: memos.api.AIService.ConfirmActionItems:input_type -> memos.api.ConfirmActionItemsRequest
+	1,  // 13: memos.api.AIService.ListAIProviderTypes:input_type -> memos.api.ListAIProviderTypesRequest
+	5,  // 14: memos.api.AIService.ListAIProviderModels:input_type -> memos.api.ListAIProviderModelsRequest
+	10, // 15: memos.api.AIService.Transcribe:output_type -> memos.api.TranscribeResponse
+	8,  // 16: memos.api.AIService.SuggestTags:output_type -> memos.api.SuggestTagsResponse
+	14, // 17: memos.api.AIService.ExtractActionItems:output_type -> memos.api.ExtractActionItemsResponse
+	17, // 18: memos.api.AIService.ConfirmActionItems:output_type -> memos.api.ConfirmActionItemsResponse
+	2,  // 19: memos.api.AIService.ListAIProviderTypes:output_type -> memos.api.ListAIProviderTypesResponse
+	6,  // 20: memos.api.AIService.ListAIProviderModels:output_type -> memos.api.ListAIProviderModelsResponse
+	15, // [15:21] is the sub-list for method output_type
+	9,  // [9:15] is the sub-list for method input_type
+	9,  // [9:9] is the sub-list for extension type_name
+	9,  // [9:9] is the sub-list for extension extendee
+	0,  // [0:9] is the sub-list for field type_name
 }
 
 func init() { file_api_ai_service_proto_init() }
@@ -802,6 +1184,7 @@ func file_api_ai_service_proto_init() {
 		return
 	}
 	file_api_instance_service_proto_init()
+	file_api_memo_service_proto_init()
 	file_api_ai_service_proto_msgTypes[10].OneofWrappers = []any{
 		(*TranscriptionAudio_Content)(nil),
 		(*TranscriptionAudio_Uri)(nil),
@@ -812,7 +1195,7 @@ func file_api_ai_service_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_api_ai_service_proto_rawDesc), len(file_api_ai_service_proto_rawDesc)),
 			NumEnums:      1,
-			NumMessages:   11,
+			NumMessages:   17,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

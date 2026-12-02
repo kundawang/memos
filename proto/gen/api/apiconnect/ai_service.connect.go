@@ -37,6 +37,12 @@ const (
 	AIServiceTranscribeProcedure = "/memos.api.AIService/Transcribe"
 	// AIServiceSuggestTagsProcedure is the fully-qualified name of the AIService's SuggestTags RPC.
 	AIServiceSuggestTagsProcedure = "/memos.api.AIService/SuggestTags"
+	// AIServiceExtractActionItemsProcedure is the fully-qualified name of the AIService's
+	// ExtractActionItems RPC.
+	AIServiceExtractActionItemsProcedure = "/memos.api.AIService/ExtractActionItems"
+	// AIServiceConfirmActionItemsProcedure is the fully-qualified name of the AIService's
+	// ConfirmActionItems RPC.
+	AIServiceConfirmActionItemsProcedure = "/memos.api.AIService/ConfirmActionItems"
 	// AIServiceListAIProviderTypesProcedure is the fully-qualified name of the AIService's
 	// ListAIProviderTypes RPC.
 	AIServiceListAIProviderTypesProcedure = "/memos.api.AIService/ListAIProviderTypes"
@@ -52,6 +58,15 @@ type AIServiceClient interface {
 	Transcribe(context.Context, *connect.Request[api.TranscribeRequest]) (*connect.Response[api.TranscribeResponse], error)
 	// SuggestTags recommends tags for a Markdown draft, preferring the caller's existing vocabulary.
 	SuggestTags(context.Context, *connect.Request[api.SuggestTagsRequest]) (*connect.Response[api.SuggestTagsResponse], error)
+	// ExtractActionItems asks the configured text model for structured action
+	// items in one memo the caller may edit. It only previews candidates: no
+	// memo content is written, and the model is called once per request.
+	ExtractActionItems(context.Context, *connect.Request[api.ExtractActionItemsRequest]) (*connect.Response[api.ExtractActionItemsResponse], error)
+	// ConfirmActionItems appends the selected preview candidates to the memo as
+	// a Markdown task list. The append succeeds only when the memo's content
+	// still matches the version fingerprint the preview returned; a concurrent
+	// edit is rejected with a conflict and the original content is untouched.
+	ConfirmActionItems(context.Context, *connect.Request[api.ConfirmActionItemsRequest]) (*connect.Response[api.ConfirmActionItemsResponse], error)
 	// ListAIProviderTypes describes the AI provider types this server supports: each type's default endpoint,
 	// key rules and capabilities. The caller must be an administrator.
 	ListAIProviderTypes(context.Context, *connect.Request[api.ListAIProviderTypesRequest]) (*connect.Response[api.ListAIProviderTypesResponse], error)
@@ -83,6 +98,18 @@ func NewAIServiceClient(httpClient connect.HTTPClient, baseURL string, opts ...c
 			connect.WithSchema(aIServiceMethods.ByName("SuggestTags")),
 			connect.WithClientOptions(opts...),
 		),
+		extractActionItems: connect.NewClient[api.ExtractActionItemsRequest, api.ExtractActionItemsResponse](
+			httpClient,
+			baseURL+AIServiceExtractActionItemsProcedure,
+			connect.WithSchema(aIServiceMethods.ByName("ExtractActionItems")),
+			connect.WithClientOptions(opts...),
+		),
+		confirmActionItems: connect.NewClient[api.ConfirmActionItemsRequest, api.ConfirmActionItemsResponse](
+			httpClient,
+			baseURL+AIServiceConfirmActionItemsProcedure,
+			connect.WithSchema(aIServiceMethods.ByName("ConfirmActionItems")),
+			connect.WithClientOptions(opts...),
+		),
 		listAIProviderTypes: connect.NewClient[api.ListAIProviderTypesRequest, api.ListAIProviderTypesResponse](
 			httpClient,
 			baseURL+AIServiceListAIProviderTypesProcedure,
@@ -102,6 +129,8 @@ func NewAIServiceClient(httpClient connect.HTTPClient, baseURL string, opts ...c
 type aIServiceClient struct {
 	transcribe           *connect.Client[api.TranscribeRequest, api.TranscribeResponse]
 	suggestTags          *connect.Client[api.SuggestTagsRequest, api.SuggestTagsResponse]
+	extractActionItems   *connect.Client[api.ExtractActionItemsRequest, api.ExtractActionItemsResponse]
+	confirmActionItems   *connect.Client[api.ConfirmActionItemsRequest, api.ConfirmActionItemsResponse]
 	listAIProviderTypes  *connect.Client[api.ListAIProviderTypesRequest, api.ListAIProviderTypesResponse]
 	listAIProviderModels *connect.Client[api.ListAIProviderModelsRequest, api.ListAIProviderModelsResponse]
 }
@@ -114,6 +143,16 @@ func (c *aIServiceClient) Transcribe(ctx context.Context, req *connect.Request[a
 // SuggestTags calls memos.api.AIService.SuggestTags.
 func (c *aIServiceClient) SuggestTags(ctx context.Context, req *connect.Request[api.SuggestTagsRequest]) (*connect.Response[api.SuggestTagsResponse], error) {
 	return c.suggestTags.CallUnary(ctx, req)
+}
+
+// ExtractActionItems calls memos.api.AIService.ExtractActionItems.
+func (c *aIServiceClient) ExtractActionItems(ctx context.Context, req *connect.Request[api.ExtractActionItemsRequest]) (*connect.Response[api.ExtractActionItemsResponse], error) {
+	return c.extractActionItems.CallUnary(ctx, req)
+}
+
+// ConfirmActionItems calls memos.api.AIService.ConfirmActionItems.
+func (c *aIServiceClient) ConfirmActionItems(ctx context.Context, req *connect.Request[api.ConfirmActionItemsRequest]) (*connect.Response[api.ConfirmActionItemsResponse], error) {
+	return c.confirmActionItems.CallUnary(ctx, req)
 }
 
 // ListAIProviderTypes calls memos.api.AIService.ListAIProviderTypes.
@@ -133,6 +172,15 @@ type AIServiceHandler interface {
 	Transcribe(context.Context, *connect.Request[api.TranscribeRequest]) (*connect.Response[api.TranscribeResponse], error)
 	// SuggestTags recommends tags for a Markdown draft, preferring the caller's existing vocabulary.
 	SuggestTags(context.Context, *connect.Request[api.SuggestTagsRequest]) (*connect.Response[api.SuggestTagsResponse], error)
+	// ExtractActionItems asks the configured text model for structured action
+	// items in one memo the caller may edit. It only previews candidates: no
+	// memo content is written, and the model is called once per request.
+	ExtractActionItems(context.Context, *connect.Request[api.ExtractActionItemsRequest]) (*connect.Response[api.ExtractActionItemsResponse], error)
+	// ConfirmActionItems appends the selected preview candidates to the memo as
+	// a Markdown task list. The append succeeds only when the memo's content
+	// still matches the version fingerprint the preview returned; a concurrent
+	// edit is rejected with a conflict and the original content is untouched.
+	ConfirmActionItems(context.Context, *connect.Request[api.ConfirmActionItemsRequest]) (*connect.Response[api.ConfirmActionItemsResponse], error)
 	// ListAIProviderTypes describes the AI provider types this server supports: each type's default endpoint,
 	// key rules and capabilities. The caller must be an administrator.
 	ListAIProviderTypes(context.Context, *connect.Request[api.ListAIProviderTypesRequest]) (*connect.Response[api.ListAIProviderTypesResponse], error)
@@ -160,6 +208,18 @@ func NewAIServiceHandler(svc AIServiceHandler, opts ...connect.HandlerOption) (s
 		connect.WithSchema(aIServiceMethods.ByName("SuggestTags")),
 		connect.WithHandlerOptions(opts...),
 	)
+	aIServiceExtractActionItemsHandler := connect.NewUnaryHandler(
+		AIServiceExtractActionItemsProcedure,
+		svc.ExtractActionItems,
+		connect.WithSchema(aIServiceMethods.ByName("ExtractActionItems")),
+		connect.WithHandlerOptions(opts...),
+	)
+	aIServiceConfirmActionItemsHandler := connect.NewUnaryHandler(
+		AIServiceConfirmActionItemsProcedure,
+		svc.ConfirmActionItems,
+		connect.WithSchema(aIServiceMethods.ByName("ConfirmActionItems")),
+		connect.WithHandlerOptions(opts...),
+	)
 	aIServiceListAIProviderTypesHandler := connect.NewUnaryHandler(
 		AIServiceListAIProviderTypesProcedure,
 		svc.ListAIProviderTypes,
@@ -178,6 +238,10 @@ func NewAIServiceHandler(svc AIServiceHandler, opts ...connect.HandlerOption) (s
 			aIServiceTranscribeHandler.ServeHTTP(w, r)
 		case AIServiceSuggestTagsProcedure:
 			aIServiceSuggestTagsHandler.ServeHTTP(w, r)
+		case AIServiceExtractActionItemsProcedure:
+			aIServiceExtractActionItemsHandler.ServeHTTP(w, r)
+		case AIServiceConfirmActionItemsProcedure:
+			aIServiceConfirmActionItemsHandler.ServeHTTP(w, r)
 		case AIServiceListAIProviderTypesProcedure:
 			aIServiceListAIProviderTypesHandler.ServeHTTP(w, r)
 		case AIServiceListAIProviderModelsProcedure:
@@ -197,6 +261,14 @@ func (UnimplementedAIServiceHandler) Transcribe(context.Context, *connect.Reques
 
 func (UnimplementedAIServiceHandler) SuggestTags(context.Context, *connect.Request[api.SuggestTagsRequest]) (*connect.Response[api.SuggestTagsResponse], error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("memos.api.AIService.SuggestTags is not implemented"))
+}
+
+func (UnimplementedAIServiceHandler) ExtractActionItems(context.Context, *connect.Request[api.ExtractActionItemsRequest]) (*connect.Response[api.ExtractActionItemsResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("memos.api.AIService.ExtractActionItems is not implemented"))
+}
+
+func (UnimplementedAIServiceHandler) ConfirmActionItems(context.Context, *connect.Request[api.ConfirmActionItemsRequest]) (*connect.Response[api.ConfirmActionItemsResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("memos.api.AIService.ConfirmActionItems is not implemented"))
 }
 
 func (UnimplementedAIServiceHandler) ListAIProviderTypes(context.Context, *connect.Request[api.ListAIProviderTypesRequest]) (*connect.Response[api.ListAIProviderTypesResponse], error) {

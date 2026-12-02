@@ -248,7 +248,8 @@ func (s *APIService) aiFeatures(ctx context.Context) (*apipb.InstanceProfile_AIF
 		return err == nil
 	}
 	return &apipb.InstanceProfile_AIFeatures{
-		Transcription:  ready(setting.GetTranscription().GetProviderId(), setting.GetTranscription().GetModel()),
-		TagSuggestions: ready(setting.GetTextGeneration().GetProviderId(), setting.GetTextGeneration().GetModel()),
+		Transcription:        ready(setting.GetTranscription().GetProviderId(), setting.GetTranscription().GetModel()),
+		TagSuggestions:       ready(setting.GetTextGeneration().GetProviderId(), setting.GetTextGeneration().GetModel()),
+		ActionItemExtraction: ready(setting.GetTextGeneration().GetProviderId(), setting.GetTextGeneration().GetModel()),
 	}, nil
 }

@@ -28,6 +28,23 @@ const anthropicMaxTokens = 16000
 // a cap above a model's own limit is refused. The client timeout bounds the
 // call instead.
 func generateJSON(ctx context.Context, cfg ProviderConfig, model, instruction, input string, schema map[string]any) (string, error) {
+	raw, err := generateJSONText(ctx, cfg, model, instruction, input, schema)
+	if err != nil {
+		return "", err
+	}
+	object, ok := extractJSONObject(raw)
+	if !ok {
+		return "", errors.Wrap(ErrUnusableResponse, "response is not a JSON object")
+	}
+	return object, nil
+}
+
+// generateJSONText performs the provider call and returns the model's raw text
+// reply, leaving JSON-object extraction to the caller. Feature contracts that
+// need to diagnose a malformed reply (for example action-item extraction) use
+// it so a bad answer produces a precise parse diagnostic instead of being
+// retried.
+func generateJSONText(ctx context.Context, cfg ProviderConfig, model, instruction, input string, schema map[string]any) (string, error) {
 	// An unknown type has no protocol and ends in the default case.
 	spec, _ := LookupSpec(cfg.Type)
 	client := NewHTTPClient(45 * time.Second)
@@ -54,11 +71,7 @@ func generateJSON(ctx context.Context, cfg ProviderConfig, model, instruction, i
 	if err != nil {
 		return "", err
 	}
-	object, ok := extractJSONObject(raw)
-	if !ok {
-		return "", errors.Wrap(ErrUnusableResponse, "response is not a JSON object")
-	}
-	return object, nil
+	return raw, nil
 }
 
 func generateOpenAIJSON(ctx context.Context, cfg ProviderConfig, client *http.Client, model, instruction, input string, jsonMode bool) (string, error) {

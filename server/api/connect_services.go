@@ -731,6 +731,22 @@ func (s *ConnectServiceHandler) SuggestTags(ctx context.Context, req *connect.Re
 	return connect.NewResponse(resp), nil
 }
 
+func (s *ConnectServiceHandler) ExtractActionItems(ctx context.Context, req *connect.Request[apipb.ExtractActionItemsRequest]) (*connect.Response[apipb.ExtractActionItemsResponse], error) {
+	resp, err := s.APIService.ExtractActionItems(ctx, req.Msg)
+	if err != nil {
+		return nil, convertGRPCError(err)
+	}
+	return connect.NewResponse(resp), nil
+}
+
+func (s *ConnectServiceHandler) ConfirmActionItems(ctx context.Context, req *connect.Request[apipb.ConfirmActionItemsRequest]) (*connect.Response[apipb.ConfirmActionItemsResponse], error) {
+	resp, err := s.APIService.ConfirmActionItems(ctx, req.Msg)
+	if err != nil {
+		return nil, convertGRPCError(err)
+	}
+	return connect.NewResponse(resp), nil
+}
+
 func (s *ConnectServiceHandler) ListAIProviderTypes(ctx context.Context, req *connect.Request[apipb.ListAIProviderTypesRequest]) (*connect.Response[apipb.ListAIProviderTypesResponse], error) {
 	resp, err := s.APIService.ListAIProviderTypes(ctx, req.Msg)
 	if err != nil {

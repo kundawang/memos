@@ -1226,8 +1226,10 @@ type InstanceProfile_AIFeatures struct {
 	Transcription bool `protobuf:"varint,1,opt,name=transcription,proto3" json:"transcription,omitempty"`
 	// Whether AIService.SuggestTags is available.
 	TagSuggestions bool `protobuf:"varint,2,opt,name=tag_suggestions,json=tagSuggestions,proto3" json:"tag_suggestions,omitempty"`
-	unknownFields  protoimpl.UnknownFields
-	sizeCache      protoimpl.SizeCache
+	// Whether AIService.ExtractActionItems and AIService.ConfirmActionItems are available.
+	ActionItemExtraction bool `protobuf:"varint,3,opt,name=action_item_extraction,json=actionItemExtraction,proto3" json:"action_item_extraction,omitempty"`
+	unknownFields        protoimpl.UnknownFields
+	sizeCache            protoimpl.SizeCache
 }
 
 func (x *InstanceProfile_AIFeatures) Reset() {
@@ -1270,6 +1272,13 @@ func (x *InstanceProfile_AIFeatures) GetTranscription() bool {
 func (x *InstanceProfile_AIFeatures) GetTagSuggestions() bool {
 	if x != nil {
 		return x.TagSuggestions
+	}
+	return false
+}
+
+func (x *InstanceProfile_AIFeatures) GetActionItemExtraction() bool {
+	if x != nil {
+		return x.ActionItemExtraction
 	}
 	return false
 }
@@ -2739,7 +2748,7 @@ var File_api_instance_service_proto protoreflect.FileDescriptor
 
 const file_api_instance_service_proto_rawDesc = "" +
 	"\n" +
-	"\x1aapi/instance_service.proto\x12\tmemos.api\x1a\x16api/user_service.proto\x1a\x1cgoogle/api/annotations.proto\x1a\x17google/api/client.proto\x1a\x1fgoogle/api/field_behavior.proto\x1a\x19google/api/resource.proto\x1a\x1bgoogle/protobuf/empty.proto\x1a google/protobuf/field_mask.proto\x1a\x1fgoogle/protobuf/timestamp.proto\x1a\x17google/type/color.proto\"\xaf\x04\n" +
+	"\x1aapi/instance_service.proto\x12\tmemos.api\x1a\x16api/user_service.proto\x1a\x1cgoogle/api/annotations.proto\x1a\x17google/api/client.proto\x1a\x1fgoogle/api/field_behavior.proto\x1a\x19google/api/resource.proto\x1a\x1bgoogle/protobuf/empty.proto\x1a google/protobuf/field_mask.proto\x1a\x1fgoogle/protobuf/timestamp.proto\x1a\x17google/type/color.proto\"\xe6\x04\n" +
 	"\x0fInstanceProfile\x12\x18\n" +
 	"\aversion\x18\x01 \x01(\tR\aversion\x12\x16\n" +
 	"\x06commit\x18\x02 \x01(\tR\x06commit\x12\x12\n" +
@@ -2755,11 +2764,12 @@ const file_api_instance_service_proto_rawDesc = "" +
 	"aiFeatures\x1aB\n" +
 	"\tChallenge\x12\x1a\n" +
 	"\bprovider\x18\x01 \x01(\tR\bprovider\x12\x19\n" +
-	"\bsite_key\x18\x02 \x01(\tR\asiteKey\x1a[\n" +
+	"\bsite_key\x18\x02 \x01(\tR\asiteKey\x1a\x91\x01\n" +
 	"\n" +
 	"AIFeatures\x12$\n" +
 	"\rtranscription\x18\x01 \x01(\bR\rtranscription\x12'\n" +
-	"\x0ftag_suggestions\x18\x02 \x01(\bR\x0etagSuggestions\"\x1b\n" +
+	"\x0ftag_suggestions\x18\x02 \x01(\bR\x0etagSuggestions\x124\n" +
+	"\x16action_item_extraction\x18\x03 \x01(\bR\x14actionItemExtraction\"\x1b\n" +
 	"\x19GetInstanceProfileRequest\"\xb5&\n" +
 	"\x0fInstanceSetting\x12\x17\n" +
 	"\x04name\x18\x01 \x01(\tB\x03\xe0A\bR\x04name\x12T\n" +

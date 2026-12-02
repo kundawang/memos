@@ -14,11 +14,14 @@ import {
   FileTextIcon,
   LinkIcon,
   ListRestartIcon,
+  SparklesIcon,
   TrashIcon,
 } from "lucide-react";
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import ConfirmDialog from "@/components/ConfirmDialog";
+import ActionItemsDialog from "@/components/MemoActionItems/ActionItemsDialog";
+import { useInstance } from "@/contexts/InstanceContext";
 import { useReachability } from "@/hooks/useReachability";
 import { State } from "@/types/proto/api/common_pb";
 import { useTranslate } from "@/utils/i18n";
@@ -40,6 +43,9 @@ const MENU_ROW_CLASSES = menuClasses();
 const MemoActionMenu = (props: MemoActionMenuProps) => {
   const { memo, parentPage, readonly } = props;
   const t = useTranslate();
+  const { profile } = useInstance();
+  // The AI action-items flow shares the text-generation configuration with tag suggestions.
+  const actionItemsEnabled = Boolean(profile.aiFeatures?.actionItemExtraction);
   // Changing a saved memo needs the server. While the app is offline those actions stay in
   // place, disabled, and a note at the foot of the menu says why; hiding them would look like
   // a bug. The note is at the foot because it is about the menu, not about its first item.
@@ -57,6 +63,7 @@ const MemoActionMenu = (props: MemoActionMenuProps) => {
 
   // Dialog state
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
+  const [actionItemsOpen, setActionItemsOpen] = useState(false);
 
   // Derived state
   const isComment = Boolean(memo.parent);
@@ -145,6 +152,11 @@ const MemoActionMenu = (props: MemoActionMenuProps) => {
         <Menu.Item onClick={handleEditMemoClick} icon={<Edit3Icon />} disabled={unreachable}>
           {t("common.edit")}
         </Menu.Item>
+        {actionItemsEnabled && (
+          <Menu.Item onClick={() => setActionItemsOpen(true)} icon={<SparklesIcon />} disabled={unreachable}>
+            {t("action-items.menu")}
+          </Menu.Item>
+        )}
         {/* One task action at a time: finish the open tasks, or reset a finished list. */}
         {hasTaskList &&
           (hasOpenTasks ? (
@@ -208,6 +220,9 @@ const MemoActionMenu = (props: MemoActionMenuProps) => {
         onConfirm={confirmDeleteMemo}
         confirmVariant="danger"
       />
+
+      {/* AI action-item preview and confirmation */}
+      <ActionItemsDialog open={actionItemsOpen} onOpenChange={setActionItemsOpen} memo={memo} />
     </Menu.Root>
   );
 };

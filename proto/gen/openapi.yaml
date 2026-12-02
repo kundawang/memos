@@ -55,6 +55,63 @@ paths:
                         application/json:
                             schema:
                                 $ref: '#/components/schemas/Status'
+    /api/ai:confirmActionItems:
+        post:
+            tags:
+                - AIService
+            description: |-
+                ConfirmActionItems appends the selected preview candidates to the memo as
+                 a Markdown task list. The append succeeds only when the memo's content
+                 still matches the version fingerprint the preview returned; a concurrent
+                 edit is rejected with a conflict and the original content is untouched.
+            operationId: AIService_ConfirmActionItems
+            requestBody:
+                content:
+                    application/json:
+                        schema:
+                            $ref: '#/components/schemas/ConfirmActionItemsRequest'
+                required: true
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/ConfirmActionItemsResponse'
+                default:
+                    description: Default error response
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/Status'
+    /api/ai:extractActionItems:
+        post:
+            tags:
+                - AIService
+            description: |-
+                ExtractActionItems asks the configured text model for structured action
+                 items in one memo the caller may edit. It only previews candidates: no
+                 memo content is written, and the model is called once per request.
+            operationId: AIService_ExtractActionItems
+            requestBody:
+                content:
+                    application/json:
+                        schema:
+                            $ref: '#/components/schemas/ExtractActionItemsRequest'
+                required: true
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/ExtractActionItemsResponse'
+                default:
+                    description: Default error response
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/Status'
     /api/ai:suggestTags:
         post:
             tags:
@@ -3291,6 +3348,25 @@ components:
                         Required. The resource name of the invitation.
                          Format: spaces/{space}/invitations/{invitation}
             description: Request message for SpaceService.AcceptSpaceInvitation.
+        ActionItemCandidate:
+            type: object
+            properties:
+                text:
+                    type: string
+                    description: The action as a short imperative sentence, in the language of the memo.
+                sourceSnippet:
+                    type: string
+                    description: A verbatim excerpt of the memo passage the action was derived from. Empty when no excerpt could be verified.
+            description: ActionItemCandidate is one deduplicated action the model found in a memo.
+        ActionItemSelection:
+            required:
+                - text
+            type: object
+            properties:
+                text:
+                    type: string
+                    description: The exact candidate text from the ExtractActionItems response.
+            description: ActionItemSelection identifies one preview candidate the user confirmed.
         Attachment:
             required:
                 - filename
@@ -3629,6 +3705,38 @@ components:
                         type: string
                     description: The managed field paths the configuration does not write after creation, so the API accepts edits to them.
             description: ManagedResource is one resource the configuration manages.
+        ConfirmActionItemsRequest:
+            required:
+                - memo
+                - version
+            type: object
+            properties:
+                memo:
+                    type: string
+                    description: Required. The memo the preview was produced for, in the form `memos/{memo UID}`.
+                version:
+                    type: string
+                    description: Required. The version fingerprint returned by ExtractActionItems.
+                items:
+                    type: array
+                    items:
+                        $ref: '#/components/schemas/ActionItemSelection'
+                    description: |-
+                        The candidates the user selected, identified by their exact preview text.
+                         At least one item is required and at most 10 are appended.
+            description: Request message for AIService.ConfirmActionItems.
+        ConfirmActionItemsResponse:
+            type: object
+            properties:
+                memo:
+                    allOf:
+                        - $ref: '#/components/schemas/Memo'
+                    description: The updated memo with the selected candidates appended as a task list.
+                appendedCount:
+                    type: integer
+                    description: The number of task lines appended to the memo.
+                    format: int32
+            description: Response message for AIService.ConfirmActionItems.
         CreateLinkedIdentityRequest:
             required:
                 - parent
@@ -3701,6 +3809,38 @@ components:
                         Required. The resource name of the invitation.
                          Format: spaces/{space}/invitations/{invitation}
             description: Request message for SpaceService.DeclineSpaceInvitation.
+        ExtractActionItemsRequest:
+            required:
+                - memo
+            type: object
+            properties:
+                memo:
+                    type: string
+                    description: |-
+                        Required. The memo to extract action items from, in the form `memos/{memo UID}`.
+                         The caller must be allowed to edit the memo; only that memo's bounded body is sent to the model.
+            description: Request message for AIService.ExtractActionItems.
+        ExtractActionItemsResponse:
+            type: object
+            properties:
+                candidates:
+                    type: array
+                    items:
+                        $ref: '#/components/schemas/ActionItemCandidate'
+                    description: Deduped candidates in model order, each with its source excerpt. At most 10.
+                version:
+                    type: string
+                    description: |-
+                        Opaque fingerprint of the memo content the candidates were extracted from.
+                         Echo it as ConfirmActionItemsRequest.version; a memo edited after the preview is rejected as a conflict.
+                memoUpdateTime:
+                    type: string
+                    description: The memo's last update time at extraction, for conflict diagnostics.
+                    format: date-time
+                truncated:
+                    type: boolean
+                    description: Whether the memo body exceeded the bounded input length and only its prefix was sent to the model.
+            description: Response message for AIService.ExtractActionItems.
         FieldMapping:
             type: object
             properties:
@@ -4016,6 +4156,9 @@ components:
                 tagSuggestions:
                     type: boolean
                     description: Whether AIService.SuggestTags is available.
+                actionItemExtraction:
+                    type: boolean
+                    description: Whether AIService.ExtractActionItems and AIService.ConfirmActionItems are available.
             description: AIFeatures says which AI features the instance can serve.
         InstanceProfile_Challenge:
             type: object

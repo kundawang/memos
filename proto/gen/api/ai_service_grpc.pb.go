@@ -21,6 +21,8 @@ const _ = grpc.SupportPackageIsVersion9
 const (
 	AIService_Transcribe_FullMethodName           = "/memos.api.AIService/Transcribe"
 	AIService_SuggestTags_FullMethodName          = "/memos.api.AIService/SuggestTags"
+	AIService_ExtractActionItems_FullMethodName   = "/memos.api.AIService/ExtractActionItems"
+	AIService_ConfirmActionItems_FullMethodName   = "/memos.api.AIService/ConfirmActionItems"
 	AIService_ListAIProviderTypes_FullMethodName  = "/memos.api.AIService/ListAIProviderTypes"
 	AIService_ListAIProviderModels_FullMethodName = "/memos.api.AIService/ListAIProviderModels"
 )
@@ -36,6 +38,15 @@ type AIServiceClient interface {
 	Transcribe(ctx context.Context, in *TranscribeRequest, opts ...grpc.CallOption) (*TranscribeResponse, error)
 	// SuggestTags recommends tags for a Markdown draft, preferring the caller's existing vocabulary.
 	SuggestTags(ctx context.Context, in *SuggestTagsRequest, opts ...grpc.CallOption) (*SuggestTagsResponse, error)
+	// ExtractActionItems asks the configured text model for structured action
+	// items in one memo the caller may edit. It only previews candidates: no
+	// memo content is written, and the model is called once per request.
+	ExtractActionItems(ctx context.Context, in *ExtractActionItemsRequest, opts ...grpc.CallOption) (*ExtractActionItemsResponse, error)
+	// ConfirmActionItems appends the selected preview candidates to the memo as
+	// a Markdown task list. The append succeeds only when the memo's content
+	// still matches the version fingerprint the preview returned; a concurrent
+	// edit is rejected with a conflict and the original content is untouched.
+	ConfirmActionItems(ctx context.Context, in *ConfirmActionItemsRequest, opts ...grpc.CallOption) (*ConfirmActionItemsResponse, error)
 	// ListAIProviderTypes describes the AI provider types this server supports: each type's default endpoint,
 	// key rules and capabilities. The caller must be an administrator.
 	ListAIProviderTypes(ctx context.Context, in *ListAIProviderTypesRequest, opts ...grpc.CallOption) (*ListAIProviderTypesResponse, error)
@@ -66,6 +77,26 @@ func (c *aIServiceClient) SuggestTags(ctx context.Context, in *SuggestTagsReques
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
 	out := new(SuggestTagsResponse)
 	err := c.cc.Invoke(ctx, AIService_SuggestTags_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *aIServiceClient) ExtractActionItems(ctx context.Context, in *ExtractActionItemsRequest, opts ...grpc.CallOption) (*ExtractActionItemsResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(ExtractActionItemsResponse)
+	err := c.cc.Invoke(ctx, AIService_ExtractActionItems_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *aIServiceClient) ConfirmActionItems(ctx context.Context, in *ConfirmActionItemsRequest, opts ...grpc.CallOption) (*ConfirmActionItemsResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(ConfirmActionItemsResponse)
+	err := c.cc.Invoke(ctx, AIService_ConfirmActionItems_FullMethodName, in, out, cOpts...)
 	if err != nil {
 		return nil, err
 	}
@@ -103,6 +134,15 @@ type AIServiceServer interface {
 	Transcribe(context.Context, *TranscribeRequest) (*TranscribeResponse, error)
 	// SuggestTags recommends tags for a Markdown draft, preferring the caller's existing vocabulary.
 	SuggestTags(context.Context, *SuggestTagsRequest) (*SuggestTagsResponse, error)
+	// ExtractActionItems asks the configured text model for structured action
+	// items in one memo the caller may edit. It only previews candidates: no
+	// memo content is written, and the model is called once per request.
+	ExtractActionItems(context.Context, *ExtractActionItemsRequest) (*ExtractActionItemsResponse, error)
+	// ConfirmActionItems appends the selected preview candidates to the memo as
+	// a Markdown task list. The append succeeds only when the memo's content
+	// still matches the version fingerprint the preview returned; a concurrent
+	// edit is rejected with a conflict and the original content is untouched.
+	ConfirmActionItems(context.Context, *ConfirmActionItemsRequest) (*ConfirmActionItemsResponse, error)
 	// ListAIProviderTypes describes the AI provider types this server supports: each type's default endpoint,
 	// key rules and capabilities. The caller must be an administrator.
 	ListAIProviderTypes(context.Context, *ListAIProviderTypesRequest) (*ListAIProviderTypesResponse, error)
@@ -124,6 +164,12 @@ func (UnimplementedAIServiceServer) Transcribe(context.Context, *TranscribeReque
 }
 func (UnimplementedAIServiceServer) SuggestTags(context.Context, *SuggestTagsRequest) (*SuggestTagsResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method SuggestTags not implemented")
+}
+func (UnimplementedAIServiceServer) ExtractActionItems(context.Context, *ExtractActionItemsRequest) (*ExtractActionItemsResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method ExtractActionItems not implemented")
+}
+func (UnimplementedAIServiceServer) ConfirmActionItems(context.Context, *ConfirmActionItemsRequest) (*ConfirmActionItemsResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method ConfirmActionItems not implemented")
 }
 func (UnimplementedAIServiceServer) ListAIProviderTypes(context.Context, *ListAIProviderTypesRequest) (*ListAIProviderTypesResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method ListAIProviderTypes not implemented")
@@ -188,6 +234,42 @@ func _AIService_SuggestTags_Handler(srv interface{}, ctx context.Context, dec fu
 	return interceptor(ctx, in, info, handler)
 }
 
+func _AIService_ExtractActionItems_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(ExtractActionItemsRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(AIServiceServer).ExtractActionItems(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: AIService_ExtractActionItems_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(AIServiceServer).ExtractActionItems(ctx, req.(*ExtractActionItemsRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _AIService_ConfirmActionItems_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(ConfirmActionItemsRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(AIServiceServer).ConfirmActionItems(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: AIService_ConfirmActionItems_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(AIServiceServer).ConfirmActionItems(ctx, req.(*ConfirmActionItemsRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 func _AIService_ListAIProviderTypes_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
 	in := new(ListAIProviderTypesRequest)
 	if err := dec(in); err != nil {
@@ -238,6 +320,14 @@ var AIService_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "SuggestTags",
 			Handler:    _AIService_SuggestTags_Handler,
+		},
+		{
+			MethodName: "ExtractActionItems",
+			Handler:    _AIService_ExtractActionItems_Handler,
+		},
+		{
+			MethodName: "ConfirmActionItems",
+			Handler:    _AIService_ConfirmActionItems_Handler,
 		},
 		{
 			MethodName: "ListAIProviderTypes",

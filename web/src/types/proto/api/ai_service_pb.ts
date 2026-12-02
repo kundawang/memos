@@ -6,16 +6,20 @@ import type { GenEnum, GenFile, GenMessage, GenService } from "@bufbuild/protobu
 import { enumDesc, fileDesc, messageDesc, serviceDesc } from "@bufbuild/protobuf/codegenv2";
 import type { InstanceSetting_AIProviderType } from "./instance_service_pb";
 import { file_api_instance_service } from "./instance_service_pb";
+import type { Memo } from "./memo_service_pb";
+import { file_api_memo_service } from "./memo_service_pb";
 import { file_google_api_annotations } from "../google/api/annotations_pb";
 import { file_google_api_client } from "../google/api/client_pb";
 import { file_google_api_field_behavior } from "../google/api/field_behavior_pb";
+import type { Timestamp } from "@bufbuild/protobuf/wkt";
+import { file_google_protobuf_timestamp } from "@bufbuild/protobuf/wkt";
 import type { Message } from "@bufbuild/protobuf";
 
 /**
  * Describes the file api/ai_service.proto.
  */
 export const file_api_ai_service: GenFile = /*@__PURE__*/
-  fileDesc("ChRhcGkvYWlfc2VydmljZS5wcm90bxIJbWVtb3MuYXBpIhwKGkxpc3RBSVByb3ZpZGVyVHlwZXNSZXF1ZXN0IlQKG0xpc3RBSVByb3ZpZGVyVHlwZXNSZXNwb25zZRI1Cg5wcm92aWRlcl90eXBlcxgBIAMoCzIdLm1lbW9zLmFwaS5BSVByb3ZpZGVyVHlwZUluZm8i1AEKEkFJUHJvdmlkZXJUeXBlSW5mbxI3CgR0eXBlGAEgASgOMikubWVtb3MuYXBpLkluc3RhbmNlU2V0dGluZy5BSVByb3ZpZGVyVHlwZRIYChBkZWZhdWx0X2VuZHBvaW50GAIgASgJEhgKEGFwaV9rZXlfcmVxdWlyZWQYAyABKAgSEwoLYXBpX2tleV91cmwYBCABKAkSDQoFbG9jYWwYBSABKAgSLQoMY2FwYWJpbGl0aWVzGAYgAygLMhcubWVtb3MuYXBpLkFJQ2FwYWJpbGl0eSJSCgxBSUNhcGFiaWxpdHkSKQoEa2luZBgBIAEoDjIbLm1lbW9zLmFwaS5BSUNhcGFiaWxpdHlLaW5kEhcKD3N1Z2dlc3RlZF9tb2RlbBgCIAEoCSI3ChtMaXN0QUlQcm92aWRlck1vZGVsc1JlcXVlc3QSGAoLcHJvdmlkZXJfaWQYASABKAlCA+BBAiIuChxMaXN0QUlQcm92aWRlck1vZGVsc1Jlc3BvbnNlEg4KBm1vZGVscxgBIAMoCSJHChJTdWdnZXN0VGFnc1JlcXVlc3QSFAoHY29udGVudBgBIAEoCUID4EECEhsKDmNhbmRpZGF0ZV90YWdzGAIgAygJQgPgQQEiIwoTU3VnZ2VzdFRhZ3NSZXNwb25zZRIMCgR0YWdzGAEgAygJIkYKEVRyYW5zY3JpYmVSZXF1ZXN0EjEKBWF1ZGlvGAEgASgLMh0ubWVtb3MuYXBpLlRyYW5zY3JpcHRpb25BdWRpb0ID4EECIiIKElRyYW5zY3JpYmVSZXNwb25zZRIMCgR0ZXh0GAEgASgJIncKElRyYW5zY3JpcHRpb25BdWRpbxIWCgdjb250ZW50GAEgASgMQgPgQQRIABINCgN1cmkYAiABKAlIABIVCghmaWxlbmFtZRgDIAEoCUID4EEBEhkKDGNvbnRlbnRfdHlwZRgEIAEoCUID4EEBQggKBnNvdXJjZSpeChBBSUNhcGFiaWxpdHlLaW5kEiIKHkFJX0NBUEFCSUxJVFlfS0lORF9VTlNQRUNJRklFRBAAEhMKD1RFWFRfR0VORVJBVElPThABEhEKDVRSQU5TQ1JJUFRJT04QAjK9BAoJQUlTZXJ2aWNlEnAKClRyYW5zY3JpYmUSHC5tZW1vcy5hcGkuVHJhbnNjcmliZVJlcXVlc3QaHS5tZW1vcy5hcGkuVHJhbnNjcmliZVJlc3BvbnNlIiXaQQVhdWRpb4LT5JMCFzoBKiISL2FwaS9haTp0cmFuc2NyaWJlEo8BCgtTdWdnZXN0VGFncxIdLm1lbW9zLmFwaS5TdWdnZXN0VGFnc1JlcXVlc3QaHi5tZW1vcy5hcGkuU3VnZ2VzdFRhZ3NSZXNwb25zZSJB2kEWY29udGVudCxjYW5kaWRhdGVfdGFnc9pBB2NvbnRlbnSC0+STAhg6ASoiEy9hcGkvYWk6c3VnZ2VzdFRhZ3MSgwEKE0xpc3RBSVByb3ZpZGVyVHlwZXMSJS5tZW1vcy5hcGkuTGlzdEFJUHJvdmlkZXJUeXBlc1JlcXVlc3QaJi5tZW1vcy5hcGkuTGlzdEFJUHJvdmlkZXJUeXBlc1Jlc3BvbnNlIh2C0+STAhcSFS9hcGkvYWkvcHJvdmlkZXJUeXBlcxKlAQoUTGlzdEFJUHJvdmlkZXJNb2RlbHMSJi5tZW1vcy5hcGkuTGlzdEFJUHJvdmlkZXJNb2RlbHNSZXF1ZXN0GicubWVtb3MuYXBpLkxpc3RBSVByb3ZpZGVyTW9kZWxzUmVzcG9uc2UiPNpBC3Byb3ZpZGVyX2lkgtPkkwIoEiYvYXBpL2FpL3Byb3ZpZGVycy97cHJvdmlkZXJfaWR9L21vZGVsc0KNAQoNY29tLm1lbW9zLmFwaUIOQWlTZXJ2aWNlUHJvdG9QAVonZ2l0aHViLmNvbS91c2VtZW1vcy9tZW1vcy9wcm90by9nZW4vYXBpogIDTUFYqgIJTWVtb3MuQXBpygIJTWVtb3NcQXBp4gIVTWVtb3NcQXBpXEdQQk1ldGFkYXRh6gIKTWVtb3M6OkFwaWIGcHJvdG8z", [file_api_instance_service, file_google_api_annotations, file_google_api_client, file_google_api_field_behavior]);
+  fileDesc("ChRhcGkvYWlfc2VydmljZS5wcm90bxIJbWVtb3MuYXBpIhwKGkxpc3RBSVByb3ZpZGVyVHlwZXNSZXF1ZXN0IlQKG0xpc3RBSVByb3ZpZGVyVHlwZXNSZXNwb25zZRI1Cg5wcm92aWRlcl90eXBlcxgBIAMoCzIdLm1lbW9zLmFwaS5BSVByb3ZpZGVyVHlwZUluZm8i1AEKEkFJUHJvdmlkZXJUeXBlSW5mbxI3CgR0eXBlGAEgASgOMikubWVtb3MuYXBpLkluc3RhbmNlU2V0dGluZy5BSVByb3ZpZGVyVHlwZRIYChBkZWZhdWx0X2VuZHBvaW50GAIgASgJEhgKEGFwaV9rZXlfcmVxdWlyZWQYAyABKAgSEwoLYXBpX2tleV91cmwYBCABKAkSDQoFbG9jYWwYBSABKAgSLQoMY2FwYWJpbGl0aWVzGAYgAygLMhcubWVtb3MuYXBpLkFJQ2FwYWJpbGl0eSJSCgxBSUNhcGFiaWxpdHkSKQoEa2luZBgBIAEoDjIbLm1lbW9zLmFwaS5BSUNhcGFiaWxpdHlLaW5kEhcKD3N1Z2dlc3RlZF9tb2RlbBgCIAEoCSI3ChtMaXN0QUlQcm92aWRlck1vZGVsc1JlcXVlc3QSGAoLcHJvdmlkZXJfaWQYASABKAlCA+BBAiIuChxMaXN0QUlQcm92aWRlck1vZGVsc1Jlc3BvbnNlEg4KBm1vZGVscxgBIAMoCSJHChJTdWdnZXN0VGFnc1JlcXVlc3QSFAoHY29udGVudBgBIAEoCUID4EECEhsKDmNhbmRpZGF0ZV90YWdzGAIgAygJQgPgQQEiIwoTU3VnZ2VzdFRhZ3NSZXNwb25zZRIMCgR0YWdzGAEgAygJIkYKEVRyYW5zY3JpYmVSZXF1ZXN0EjEKBWF1ZGlvGAEgASgLMh0ubWVtb3MuYXBpLlRyYW5zY3JpcHRpb25BdWRpb0ID4EECIiIKElRyYW5zY3JpYmVSZXNwb25zZRIMCgR0ZXh0GAEgASgJIncKElRyYW5zY3JpcHRpb25BdWRpbxIWCgdjb250ZW50GAEgASgMQgPgQQRIABINCgN1cmkYAiABKAlIABIVCghmaWxlbmFtZRgDIAEoCUID4EEBEhkKDGNvbnRlbnRfdHlwZRgEIAEoCUID4EEBQggKBnNvdXJjZSIuChlFeHRyYWN0QWN0aW9uSXRlbXNSZXF1ZXN0EhEKBG1lbW8YASABKAlCA+BBAiI7ChNBY3Rpb25JdGVtQ2FuZGlkYXRlEgwKBHRleHQYASABKAkSFgoOc291cmNlX3NuaXBwZXQYAiABKAkiqgEKGkV4dHJhY3RBY3Rpb25JdGVtc1Jlc3BvbnNlEjIKCmNhbmRpZGF0ZXMYASADKAsyHi5tZW1vcy5hcGkuQWN0aW9uSXRlbUNhbmRpZGF0ZRIPCgd2ZXJzaW9uGAIgASgJEjQKEG1lbW9fdXBkYXRlX3RpbWUYAyABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wEhEKCXRydW5jYXRlZBgEIAEoCCJzChlDb25maXJtQWN0aW9uSXRlbXNSZXF1ZXN0EhEKBG1lbW8YASABKAlCA+BBAhIUCgd2ZXJzaW9uGAIgASgJQgPgQQISLQoFaXRlbXMYAyADKAsyHi5tZW1vcy5hcGkuQWN0aW9uSXRlbVNlbGVjdGlvbiIoChNBY3Rpb25JdGVtU2VsZWN0aW9uEhEKBHRleHQYASABKAlCA+BBAiJTChpDb25maXJtQWN0aW9uSXRlbXNSZXNwb25zZRIdCgRtZW1vGAEgASgLMg8ubWVtb3MuYXBpLk1lbW8SFgoOYXBwZW5kZWRfY291bnQYAiABKAUqXgoQQUlDYXBhYmlsaXR5S2luZBIiCh5BSV9DQVBBQklMSVRZX0tJTkRfVU5TUEVDSUZJRUQQABITCg9URVhUX0dFTkVSQVRJT04QARIRCg1UUkFOU0NSSVBUSU9OEAIy7wYKCUFJU2VydmljZRJwCgpUcmFuc2NyaWJlEhwubWVtb3MuYXBpLlRyYW5zY3JpYmVSZXF1ZXN0Gh0ubWVtb3MuYXBpLlRyYW5zY3JpYmVSZXNwb25zZSIl2kEFYXVkaW+C0+STAhc6ASoiEi9hcGkvYWk6dHJhbnNjcmliZRKPAQoLU3VnZ2VzdFRhZ3MSHS5tZW1vcy5hcGkuU3VnZ2VzdFRhZ3NSZXF1ZXN0Gh4ubWVtb3MuYXBpLlN1Z2dlc3RUYWdzUmVzcG9uc2UiQdpBFmNvbnRlbnQsY2FuZGlkYXRlX3RhZ3PaQQdjb250ZW50gtPkkwIYOgEqIhMvYXBpL2FpOnN1Z2dlc3RUYWdzEo8BChJFeHRyYWN0QWN0aW9uSXRlbXMSJC5tZW1vcy5hcGkuRXh0cmFjdEFjdGlvbkl0ZW1zUmVxdWVzdBolLm1lbW9zLmFwaS5FeHRyYWN0QWN0aW9uSXRlbXNSZXNwb25zZSIs2kEEbWVtb4LT5JMCHzoBKiIaL2FwaS9haTpleHRyYWN0QWN0aW9uSXRlbXMSnQEKEkNvbmZpcm1BY3Rpb25JdGVtcxIkLm1lbW9zLmFwaS5Db25maXJtQWN0aW9uSXRlbXNSZXF1ZXN0GiUubWVtb3MuYXBpLkNvbmZpcm1BY3Rpb25JdGVtc1Jlc3BvbnNlIjraQRJtZW1vLHZlcnNpb24saXRlbXOC0+STAh86ASoiGi9hcGkvYWk6Y29uZmlybUFjdGlvbkl0ZW1zEoMBChNMaXN0QUlQcm92aWRlclR5cGVzEiUubWVtb3MuYXBpLkxpc3RBSVByb3ZpZGVyVHlwZXNSZXF1ZXN0GiYubWVtb3MuYXBpLkxpc3RBSVByb3ZpZGVyVHlwZXNSZXNwb25zZSIdgtPkkwIXEhUvYXBpL2FpL3Byb3ZpZGVyVHlwZXMSpQEKFExpc3RBSVByb3ZpZGVyTW9kZWxzEiYubWVtb3MuYXBpLkxpc3RBSVByb3ZpZGVyTW9kZWxzUmVxdWVzdBonLm1lbW9zLmFwaS5MaXN0QUlQcm92aWRlck1vZGVsc1Jlc3BvbnNlIjzaQQtwcm92aWRlcl9pZILT5JMCKBImL2FwaS9haS9wcm92aWRlcnMve3Byb3ZpZGVyX2lkfS9tb2RlbHNCjQEKDWNvbS5tZW1vcy5hcGlCDkFpU2VydmljZVByb3RvUAFaJ2dpdGh1Yi5jb20vdXNlbWVtb3MvbWVtb3MvcHJvdG8vZ2VuL2FwaaICA01BWKoCCU1lbW9zLkFwacoCCU1lbW9zXEFwaeICFU1lbW9zXEFwaVxHUEJNZXRhZGF0YeoCCk1lbW9zOjpBcGliBnByb3RvMw", [file_api_instance_service, file_api_memo_service, file_google_api_annotations, file_google_api_client, file_google_api_field_behavior, file_google_protobuf_timestamp]);
 
 /**
  * Request message for AIService.ListAIProviderTypes.
@@ -324,6 +328,184 @@ export const TranscriptionAudioSchema: GenMessage<TranscriptionAudio> = /*@__PUR
   messageDesc(file_api_ai_service, 10);
 
 /**
+ * Request message for AIService.ExtractActionItems.
+ *
+ * @generated from message memos.api.ExtractActionItemsRequest
+ */
+export type ExtractActionItemsRequest = Message<"memos.api.ExtractActionItemsRequest"> & {
+  /**
+   * Required. The memo to extract action items from, in the form `memos/{memo UID}`.
+   * The caller must be allowed to edit the memo; only that memo's bounded body is sent to the model.
+   *
+   * @generated from field: string memo = 1;
+   */
+  memo: string;
+};
+
+/**
+ * Describes the message memos.api.ExtractActionItemsRequest.
+ * Use `create(ExtractActionItemsRequestSchema)` to create a new message.
+ */
+export const ExtractActionItemsRequestSchema: GenMessage<ExtractActionItemsRequest> = /*@__PURE__*/
+  messageDesc(file_api_ai_service, 11);
+
+/**
+ * ActionItemCandidate is one deduplicated action the model found in a memo.
+ *
+ * @generated from message memos.api.ActionItemCandidate
+ */
+export type ActionItemCandidate = Message<"memos.api.ActionItemCandidate"> & {
+  /**
+   * The action as a short imperative sentence, in the language of the memo.
+   *
+   * @generated from field: string text = 1;
+   */
+  text: string;
+
+  /**
+   * A verbatim excerpt of the memo passage the action was derived from. Empty when no excerpt could be verified.
+   *
+   * @generated from field: string source_snippet = 2;
+   */
+  sourceSnippet: string;
+};
+
+/**
+ * Describes the message memos.api.ActionItemCandidate.
+ * Use `create(ActionItemCandidateSchema)` to create a new message.
+ */
+export const ActionItemCandidateSchema: GenMessage<ActionItemCandidate> = /*@__PURE__*/
+  messageDesc(file_api_ai_service, 12);
+
+/**
+ * Response message for AIService.ExtractActionItems.
+ *
+ * @generated from message memos.api.ExtractActionItemsResponse
+ */
+export type ExtractActionItemsResponse = Message<"memos.api.ExtractActionItemsResponse"> & {
+  /**
+   * Deduped candidates in model order, each with its source excerpt. At most 10.
+   *
+   * @generated from field: repeated memos.api.ActionItemCandidate candidates = 1;
+   */
+  candidates: ActionItemCandidate[];
+
+  /**
+   * Opaque fingerprint of the memo content the candidates were extracted from.
+   * Echo it as ConfirmActionItemsRequest.version; a memo edited after the preview is rejected as a conflict.
+   *
+   * @generated from field: string version = 2;
+   */
+  version: string;
+
+  /**
+   * The memo's last update time at extraction, for conflict diagnostics.
+   *
+   * @generated from field: google.protobuf.Timestamp memo_update_time = 3;
+   */
+  memoUpdateTime?: Timestamp | undefined;
+
+  /**
+   * Whether the memo body exceeded the bounded input length and only its prefix was sent to the model.
+   *
+   * @generated from field: bool truncated = 4;
+   */
+  truncated: boolean;
+};
+
+/**
+ * Describes the message memos.api.ExtractActionItemsResponse.
+ * Use `create(ExtractActionItemsResponseSchema)` to create a new message.
+ */
+export const ExtractActionItemsResponseSchema: GenMessage<ExtractActionItemsResponse> = /*@__PURE__*/
+  messageDesc(file_api_ai_service, 13);
+
+/**
+ * Request message for AIService.ConfirmActionItems.
+ *
+ * @generated from message memos.api.ConfirmActionItemsRequest
+ */
+export type ConfirmActionItemsRequest = Message<"memos.api.ConfirmActionItemsRequest"> & {
+  /**
+   * Required. The memo the preview was produced for, in the form `memos/{memo UID}`.
+   *
+   * @generated from field: string memo = 1;
+   */
+  memo: string;
+
+  /**
+   * Required. The version fingerprint returned by ExtractActionItems.
+   *
+   * @generated from field: string version = 2;
+   */
+  version: string;
+
+  /**
+   * The candidates the user selected, identified by their exact preview text.
+   * At least one item is required and at most 10 are appended.
+   *
+   * @generated from field: repeated memos.api.ActionItemSelection items = 3;
+   */
+  items: ActionItemSelection[];
+};
+
+/**
+ * Describes the message memos.api.ConfirmActionItemsRequest.
+ * Use `create(ConfirmActionItemsRequestSchema)` to create a new message.
+ */
+export const ConfirmActionItemsRequestSchema: GenMessage<ConfirmActionItemsRequest> = /*@__PURE__*/
+  messageDesc(file_api_ai_service, 14);
+
+/**
+ * ActionItemSelection identifies one preview candidate the user confirmed.
+ *
+ * @generated from message memos.api.ActionItemSelection
+ */
+export type ActionItemSelection = Message<"memos.api.ActionItemSelection"> & {
+  /**
+   * The exact candidate text from the ExtractActionItems response.
+   *
+   * @generated from field: string text = 1;
+   */
+  text: string;
+};
+
+/**
+ * Describes the message memos.api.ActionItemSelection.
+ * Use `create(ActionItemSelectionSchema)` to create a new message.
+ */
+export const ActionItemSelectionSchema: GenMessage<ActionItemSelection> = /*@__PURE__*/
+  messageDesc(file_api_ai_service, 15);
+
+/**
+ * Response message for AIService.ConfirmActionItems.
+ *
+ * @generated from message memos.api.ConfirmActionItemsResponse
+ */
+export type ConfirmActionItemsResponse = Message<"memos.api.ConfirmActionItemsResponse"> & {
+  /**
+   * The updated memo with the selected candidates appended as a task list.
+   *
+   * @generated from field: memos.api.Memo memo = 1;
+   */
+  memo?: Memo | undefined;
+
+  /**
+   * The number of task lines appended to the memo.
+   *
+   * @generated from field: int32 appended_count = 2;
+   */
+  appendedCount: number;
+};
+
+/**
+ * Describes the message memos.api.ConfirmActionItemsResponse.
+ * Use `create(ConfirmActionItemsResponseSchema)` to create a new message.
+ */
+export const ConfirmActionItemsResponseSchema: GenMessage<ConfirmActionItemsResponse> = /*@__PURE__*/
+  messageDesc(file_api_ai_service, 16);
+
+/**
  * AICapabilityKind is a task the instance can hand to an AI provider.
  *
  * @generated from enum memos.api.AICapabilityKind
@@ -381,6 +563,31 @@ export const AIService: GenService<{
     methodKind: "unary";
     input: typeof SuggestTagsRequestSchema;
     output: typeof SuggestTagsResponseSchema;
+  },
+  /**
+   * ExtractActionItems asks the configured text model for structured action
+   * items in one memo the caller may edit. It only previews candidates: no
+   * memo content is written, and the model is called once per request.
+   *
+   * @generated from rpc memos.api.AIService.ExtractActionItems
+   */
+  extractActionItems: {
+    methodKind: "unary";
+    input: typeof ExtractActionItemsRequestSchema;
+    output: typeof ExtractActionItemsResponseSchema;
+  },
+  /**
+   * ConfirmActionItems appends the selected preview candidates to the memo as
+   * a Markdown task list. The append succeeds only when the memo's content
+   * still matches the version fingerprint the preview returned; a concurrent
+   * edit is rejected with a conflict and the original content is untouched.
+   *
+   * @generated from rpc memos.api.AIService.ConfirmActionItems
+   */
+  confirmActionItems: {
+    methodKind: "unary";
+    input: typeof ConfirmActionItemsRequestSchema;
+    output: typeof ConfirmActionItemsResponseSchema;
   },
   /**
    * ListAIProviderTypes describes the AI provider types this server supports: each type's default endpoint,

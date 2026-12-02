@@ -9,6 +9,7 @@ import { type Memo, MemoSchema } from "@/types/proto/api/memo_service_pb";
 
 const handlers = vi.hoisted(() => ({
   isInMemoDetailPage: false,
+  aiActionItemsEnabled: false,
   handleTogglePinMemoBtnClick: vi.fn(),
   handleEditMemoClick: vi.fn(),
   handleToggleMemoStatusClick: vi.fn(),
@@ -22,6 +23,14 @@ const handlers = vi.hoisted(() => ({
 
 vi.mock("@/components/ConfirmDialog", () => ({
   default: () => null,
+}));
+
+vi.mock("@/components/MemoActionItems/ActionItemsDialog", () => ({
+  default: ({ open }: { open: boolean }) => (open ? <div data-testid="action-items-dialog" /> : null),
+}));
+
+vi.mock("@/contexts/InstanceContext", () => ({
+  useInstance: () => ({ profile: { aiFeatures: { actionItemExtraction: handlers.aiActionItemsEnabled } } }),
 }));
 
 vi.mock("@/components/MemoActionMenu/hooks", () => ({
@@ -61,6 +70,16 @@ describe("MemoActionMenu", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     handlers.isInMemoDetailPage = false;
+    handlers.aiActionItemsEnabled = false;
+  });
+
+  it("shows the AI action-items entry right after Edit when text generation is ready and opens the dialog", async () => {
+    handlers.aiActionItemsEnabled = true;
+    await openMenu(memoOf());
+    expect(menuItemLabels().slice(0, 3)).toEqual(["common.edit", "action-items.menu", "common.pin"]);
+
+    fireEvent.click(screen.getByRole("menuitem", { name: "action-items.menu" }));
+    expect(await screen.findByTestId("action-items-dialog")).toBeInTheDocument();
   });
 
   it("groups an owner's memo actions by what they do to the card and puts Delete last, with no Move entry", async () => {

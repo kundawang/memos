@@ -117,6 +117,8 @@ type FileServerService struct {
 
 	// MemoExporter writes memo export archives; nil disables the export route.
 	MemoExporter MemoExporter
+	// MemoPDFExporter writes filtered memo review PDFs; nil disables that route.
+	MemoPDFExporter MemoPDFExporter
 	// RateLimiter bounds export requests; nil disables the limit.
 	RateLimiter ratelimit.Limiter
 
@@ -124,16 +126,19 @@ type FileServerService struct {
 	thumbnailSemaphore *semaphore.Weighted
 	// memoExportSemaphore admits one export at a time.
 	memoExportSemaphore *semaphore.Weighted
+	// memoPDFExportSemaphore bounds concurrent PDF review renders.
+	memoPDFExportSemaphore *semaphore.Weighted
 }
 
 // NewFileServerService creates a new file server service.
 func NewFileServerService(profile *profile.Profile, store *store.Store, secret string) *FileServerService {
 	return &FileServerService{
-		Profile:             profile,
-		Store:               store,
-		authenticator:       auth.NewAuthenticator(store, secret),
-		thumbnailSemaphore:  semaphore.NewWeighted(maxConcurrentThumbnails),
-		memoExportSemaphore: semaphore.NewWeighted(1),
+		Profile:                profile,
+		Store:                  store,
+		authenticator:          auth.NewAuthenticator(store, secret),
+		thumbnailSemaphore:     semaphore.NewWeighted(maxConcurrentThumbnails),
+		memoExportSemaphore:    semaphore.NewWeighted(1),
+		memoPDFExportSemaphore: semaphore.NewWeighted(pdfExportMaxConcurrent),
 	}
 }
 
@@ -145,6 +150,7 @@ func (s *FileServerService) RegisterRoutes(mux *http.ServeMux, fallback http.Han
 	// A method pattern so that HEAD is served too: the web client sends a HEAD
 	// preflight before it hands the download to the browser.
 	mux.Handle("GET "+memoExportRoute, httphandler.Func(s.serveMemoExport))
+	mux.Handle("GET "+memoPDFExportRoute, httphandler.Func(s.serveMemoPDFExport))
 }
 
 // =============================================================================

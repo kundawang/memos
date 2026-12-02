@@ -104,6 +104,7 @@ func NewServer(ctx context.Context, profile *profile.Profile, store *store.Store
 	frontendService.Serve(ctx, mux, apiHandler)
 	fileServerService := fileserver.NewFileServerService(s.Profile, s.Store, s.Secret)
 	fileServerService.MemoExporter = apiService
+	fileServerService.MemoPDFExporter = apiService
 	fileServerService.RateLimiter = apiService.RateLimiter
 	fileServerService.RegisterRoutes(mux, apiHandler)
 	// Preserve unclean-path routing without ServeMux's automatic redirects.

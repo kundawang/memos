@@ -107,8 +107,17 @@ message SuggestTagsRequest {
   // The current Markdown draft, up to 64 KiB.
   string content = 1 [(google.api.field_behavior) = REQUIRED];
   // Optional vocabulary to prefer. Supply up to 64 tag values without the leading hash, each at most 256 bytes.
-  // Values that are not valid tags are ignored.
+  // Values that are not valid tags are ignored. A non-empty list keeps the explicit client-supplied
+  // vocabulary behavior; the server-derived candidate mode is not used even when use_my_tags is set.
   repeated string candidate_tags = 2 [(google.api.field_behavior) = OPTIONAL];
+  // Optional. When true and candidate_tags is empty, the server derives the vocabulary from tags of
+  // memos the authenticated caller can actually read: their own memos, PUBLIC and PROTECTED memos, and
+  // memos in Spaces where they have an active membership. Tags are merged across memos, ranked by
+  // relevance to the draft and then usage frequency, and trimmed to a fixed count and token budget.
+  // Tags already in the draft and values the tag grammar rejects are excluded. The model may still
+  // return a reasonable new tag. Defaults to false, preserving the behavior of sending only the
+  // explicit candidate_tags list, which may itself be empty.
+  bool use_my_tags = 3 [(google.api.field_behavior) = OPTIONAL];
 }
 
 // Response message for AIService.SuggestTags.

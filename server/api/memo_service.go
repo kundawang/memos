@@ -584,9 +584,11 @@ func (s *APIService) DeleteMemo(ctx context.Context, request *apipb.DeleteMemoRe
 			slog.Warn("Failed to dispatch memo deleted webhook", slog.Any("err", err))
 		}
 	}
-	if err := s.cleanupDeletedAttachmentStorage(ctx, deleteResult.Attachments); err != nil {
-		return nil, status.Errorf(codes.Internal, "memo was deleted but attachment storage cleanup failed: %v", err)
-	}
+	// The memo deletion is committed and its cleanup tasks are durable (and
+	// were enqueued atomically by the deletion transaction). Run a best-effort
+	// immediate round; any storage failure stays retryable instead of turning
+	// the completed deletion into an error clients would retry into NotFound.
+	s.cleanupDeletedAttachmentStorage(ctx, store.AttachmentCleanupSourceMemoDelete, deleteResult.Attachments)
 
 	return &emptypb.Empty{}, nil
 }

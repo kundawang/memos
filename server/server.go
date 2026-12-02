@@ -14,6 +14,7 @@ import (
 
 	"github.com/pkg/errors"
 
+	"github.com/usememos/memos/core/attachmentcleanup"
 	"github.com/usememos/memos/core/memopayload"
 	"github.com/usememos/memos/internal/clientip"
 	"github.com/usememos/memos/internal/httphandler"
@@ -174,6 +175,14 @@ func (s *Server) startBackgroundJobs() {
 		if err := runner.Backfill(ctx); err != nil && ctx.Err() == nil {
 			slog.Error("failed to rebuild memo payloads; retrying on next start", slog.String("error", err.Error()))
 		}
+	})
+	// The attachment cleanup runner drains tasks left by storage outages or
+	// previous processes. It runs one round immediately (recovery after
+	// restart) and then on a fixed interval; per-task state lives in the
+	// database, so stopping and restarting the server loses nothing.
+	cleanupRunner := attachmentcleanup.NewRunner(s.Store, attachmentcleanup.DefaultPolicy())
+	s.backgroundJobs.Go(func() {
+		cleanupRunner.Run(ctx)
 	})
 }
 

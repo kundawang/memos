@@ -526,9 +526,7 @@ func (s *APIService) DeleteUser(ctx context.Context, request *apipb.DeleteUserRe
 			slog.Warn("failed to clear auth cookies after self delete", "user_id", userID, "error", err)
 		}
 	}
-	if err := s.cleanupDeletedAttachmentStorage(ctx, deleteResult.Attachments); err != nil {
-		return nil, status.Errorf(codes.Internal, "user was deleted but attachment storage cleanup failed: %v", err)
-	}
+	s.cleanupDeletedAttachmentStorage(ctx, store.AttachmentCleanupSourceUserDelete, deleteResult.Attachments)
 
 	return &emptypb.Empty{}, nil
 }

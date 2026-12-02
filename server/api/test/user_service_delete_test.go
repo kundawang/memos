@@ -550,12 +550,21 @@ func TestDeleteUserReportsPostCommitAttachmentStorageCleanupFailure(t *testing.T
 	_, err = ts.Service.DeleteUser(authCtx, &apipb.DeleteUserRequest{
 		Name: api.BuildUserName(user.Username),
 	})
-	require.Equal(t, codes.Internal, status.Code(err))
-	require.ErrorContains(t, err, "user was deleted but attachment storage cleanup failed")
-	require.ErrorContains(t, err, store.ErrDeleteAttachmentStorageFailpoint.Error())
+	require.NoError(t, err, "user deletion is committed; attachment storage failures stay retryable")
 
 	deletedUser, err := ts.Store.GetUser(ctx, &store.FindUser{ID: &user.ID})
 	require.NoError(t, err)
 	require.Nil(t, deletedUser)
-	require.FileExists(t, attachmentPath, "storage cleanup failure happens after the database deletion commits")
+	require.FileExists(t, attachmentPath, "the residual file remains for the cleanup round")
+
+	tasks := listCleanupTasksForAttachment(ctx, t, ts, "attach-cleanup-failure")
+	require.Len(t, tasks, 1)
+	require.Equal(t, store.AttachmentCleanupSourceUserDelete, tasks[0].Source)
+	require.Equal(t, store.AttachmentCleanupStatusPending, tasks[0].Status)
+	require.Equal(t, 1, tasks[0].Attempts)
+	require.Contains(t, tasks[0].LastError, store.ErrDeleteAttachmentStorageFailpoint.Error())
+
+	report := runCleanupRound(ctx, t, ts)
+	require.Equal(t, 1, report.Succeeded)
+	require.NoFileExists(t, attachmentPath)
 }

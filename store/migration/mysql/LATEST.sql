@@ -99,6 +99,31 @@ CREATE TABLE `attachment` (
 CREATE INDEX `idx_attachment_creator_id` ON `attachment`(`creator_id`);
 CREATE INDEX `idx_attachment_memo_id_type` ON `attachment`(`memo_id`, `type`);
 
+-- attachment_cleanup_task: durable, retryable removal of storage objects
+-- whose attachment rows were deleted in the same transaction.
+CREATE TABLE `attachment_cleanup_task` (
+  `id` INT NOT NULL AUTO_INCREMENT PRIMARY KEY,
+  `uid` VARCHAR(256) NOT NULL UNIQUE,
+  `attachment_uid` VARCHAR(256) NOT NULL UNIQUE,
+  `attachment_id` INT NOT NULL DEFAULT 0,
+  `memo_id` INT DEFAULT NULL,
+  `source` VARCHAR(64) NOT NULL DEFAULT '',
+  `storage_type` VARCHAR(256) NOT NULL DEFAULT '',
+  `reference` TEXT NOT NULL DEFAULT (''),
+  `object_key` TEXT NOT NULL DEFAULT (''),
+  `storage_id` VARCHAR(256) NOT NULL DEFAULT '',
+  `payload` TEXT NOT NULL,
+  `status` VARCHAR(32) NOT NULL DEFAULT 'pending',
+  `attempts` INT NOT NULL DEFAULT 0,
+  `last_error` TEXT NOT NULL,
+  `next_retry_ts` BIGINT NOT NULL DEFAULT 0,
+  `claimed_at` BIGINT NOT NULL DEFAULT 0,
+  `created_ts` BIGINT NOT NULL DEFAULT 0,
+  `updated_ts` BIGINT NOT NULL DEFAULT 0
+);
+
+CREATE INDEX `idx_attachment_cleanup_task_due` ON `attachment_cleanup_task`(`status`, `next_retry_ts`);
+
 -- idp
 CREATE TABLE `idp` (
   `id` INT NOT NULL AUTO_INCREMENT PRIMARY KEY,

@@ -4,7 +4,9 @@ import (
 	"context"
 	"strings"
 	"testing"
+	"time"
 
+	"github.com/usememos/memos/core/attachmentcleanup"
 	"github.com/usememos/memos/internal/profile"
 	"github.com/usememos/memos/markdown"
 	storepb "github.com/usememos/memos/proto/gen/store"
@@ -49,18 +51,28 @@ func NewTestService(t *testing.T) *TestService {
 		Data:        testStore.GetDataDir(),
 	}
 
-	// Create APIService with nil grpcServer since we're testing direct calls
+	// Create APIService with nil grpcServer since we're testing direct calls.
 	secret := "test-secret"
 	markdownService := markdown.NewService(
 		markdown.WithTagExtension(),
 		markdown.WithMentionExtension(),
 	)
+	// Deterministic cleanup tuning: zero backoff so a failed attempt is due
+	// immediately for the next simulated restart round, and a small retry
+	// budget so dead-letter behavior is cheap to exercise.
+	cleanupPolicy := attachmentcleanup.DefaultPolicy()
+	cleanupPolicy.BaseBackoff = 0
+	cleanupPolicy.MaxBackoff = 0
+	cleanupPolicy.MaxAttempts = 5
+	cleanupPolicy.LeaseTimeout = time.Minute
+	cleanupPolicy.Interval = time.Hour
 	service := &api.APIService{
-		Secret:          secret,
-		Profile:         testProfile,
-		Store:           testStore,
-		MarkdownService: markdownService,
-		SSEHub:          api.NewSSEHub(),
+		Secret:            secret,
+		Profile:           testProfile,
+		Store:             testStore,
+		MarkdownService:   markdownService,
+		SSEHub:            api.NewSSEHub(),
+		AttachmentCleanup: attachmentcleanup.NewRunner(testStore, cleanupPolicy),
 	}
 
 	return &TestService{

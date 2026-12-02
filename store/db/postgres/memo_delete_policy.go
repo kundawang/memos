@@ -49,7 +49,7 @@ func (d *DB) DeleteMemoWithPolicy(ctx context.Context, delete *store.DeleteMemoW
 	if err != nil {
 		return nil, errors.Wrap(err, "failed to collect comment memos")
 	}
-	attachments, err := deletePostgresMemoSetTx(ctx, tx, deleteIDs)
+	attachments, err := deletePostgresMemoSetTx(ctx, tx, deleteIDs, store.AttachmentCleanupSourceMemoDelete)
 	if err != nil {
 		return nil, errors.Wrap(err, "failed to delete memo set")
 	}

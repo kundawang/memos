@@ -15,6 +15,7 @@ import (
 	"github.com/pkg/errors"
 	"golang.org/x/sync/semaphore"
 
+	"github.com/usememos/memos/core/attachmentcleanup"
 	"github.com/usememos/memos/core/notification"
 	"github.com/usememos/memos/internal/httphandler"
 	"github.com/usememos/memos/internal/linkmeta"
@@ -74,6 +75,12 @@ type APIService struct {
 	SSEHub                  *SSEHub
 	NotificationEmailSender notification.EmailSender
 
+	// AttachmentCleanup processes durable attachment-object cleanup tasks.
+	// Production wiring uses the default policy; tests inject a zero-backoff
+	// runner or a fault-injecting deleter. Nil falls back to a default runner
+	// bound to Store for direct APIService literals.
+	AttachmentCleanup *attachmentcleanup.Runner
+
 	// RateLimiter bounds request rates; nil disables every limit.
 	RateLimiter ratelimit.Limiter
 	// Challenge verifies proof-of-humanity tokens on signup and password
@@ -112,6 +119,7 @@ func NewAPIService(secret string, profile *profile.Profile, store *store.Store) 
 		RateLimiter:              newProfileRateLimiter(profile),
 		thumbnailSemaphore:       semaphore.NewWeighted(3), // Limit to 3 concurrent thumbnail generations
 		imageProcessingSemaphore: semaphore.NewWeighted(2),
+		AttachmentCleanup:        attachmentcleanup.NewRunner(store, attachmentcleanup.DefaultPolicy()),
 	}
 	service.linkMetadataFetcher = linkmeta.NewHTMLMetaFetcher()
 	return service

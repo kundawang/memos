@@ -120,6 +120,9 @@ func deleteUserTargetsTx(ctx context.Context, tx *sql.Tx, userID int32, targets 
 	if err := deleteAttachmentsByIDsTx(ctx, tx, targets.attachmentIDs); err != nil {
 		return err
 	}
+	if err := insertPostgresAttachmentCleanupTasks(ctx, tx, store.AttachmentCleanupTasksFromAttachments(targets.attachments, store.AttachmentCleanupSourceUserDelete)); err != nil {
+		return errors.Wrap(err, "failed to enqueue attachment cleanup tasks")
+	}
 	if err := deleteReactionsByCreatorTx(ctx, tx, userID); err != nil {
 		return err
 	}

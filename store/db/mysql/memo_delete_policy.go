@@ -58,7 +58,7 @@ func (d *DB) DeleteMemoWithPolicy(ctx context.Context, delete *store.DeleteMemoW
 	if err != nil {
 		return nil, errors.Wrap(err, "failed to collect comment memos")
 	}
-	attachments, err := deleteMySQLMemoSetTx(ctx, tx, deleteIDs)
+	attachments, err := deleteMySQLMemoSetTx(ctx, tx, deleteIDs, store.AttachmentCleanupSourceMemoDelete)
 	if err != nil {
 		return nil, errors.Wrap(err, "failed to delete memo set")
 	}

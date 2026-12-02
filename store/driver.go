@@ -28,6 +28,19 @@ type Driver interface {
 	DeleteAttachmentsWithPolicy(ctx context.Context, policy *AttachmentDeletionPolicy, attachmentIDs []int32) error
 	ApplyMemoMutation(ctx context.Context, mutation *MemoMutation) error
 
+	// Attachment cleanup task queue (recoverable post-delete object removal).
+	// Tasks are enqueued inside the deletion transactions and processed by the
+	// durable cleanup runner in core/attachmentcleanup.
+	InsertAttachmentCleanupTasks(ctx context.Context, tasks []*AttachmentCleanupTask) error
+	ListAttachmentCleanupTasks(ctx context.Context, find *FindAttachmentCleanupTask) ([]*AttachmentCleanupTask, error)
+	// ClaimDueAttachmentCleanupTasks atomically claims due pending tasks and
+	// stale processing claims (lease expired) and returns them as processing.
+	ClaimDueAttachmentCleanupTasks(ctx context.Context, nowTs, staleBeforeTs int64, limit int) ([]*AttachmentCleanupTask, error)
+	UpdateAttachmentCleanupTask(ctx context.Context, task *AttachmentCleanupTask) error
+	// ListAttachmentStorageObjectRefs returns metadata-only descriptors of
+	// live LOCAL/S3 attachments for the reuse safety guard.
+	ListAttachmentStorageObjectRefs(ctx context.Context) ([]*AttachmentStorageObjectRef, error)
+
 	// Memo model related methods.
 	CreateMemo(ctx context.Context, create *Memo) (*Memo, error)
 	ListMemos(ctx context.Context, find *FindMemo) ([]*Memo, error)

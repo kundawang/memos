@@ -920,22 +920,33 @@ func TestBatchDeleteAttachmentsReportsPostCommitStorageCleanupFailure(t *testing
 
 	names := []string{attachments[0].Name, attachments[1].Name}
 	_, err = ts.Service.BatchDeleteAttachments(store.WithDeleteAttachmentStorageFailpoint(userCtx), &apipb.BatchDeleteAttachmentsRequest{Names: names})
-	require.Equal(t, codes.Internal, status.Code(err))
-	require.ErrorContains(t, err, "attachments were deleted but storage cleanup failed")
-	require.ErrorContains(t, err, store.ErrDeleteAttachmentStorageFailpoint.Error())
+	require.NoError(t, err, "post-commit storage failures are retained as retryable tasks, not returned as delete errors")
 	for _, attachment := range attachments {
 		uid, err := api.ExtractAttachmentUIDFromName(attachment.Name)
 		require.NoError(t, err)
 		stored, err := ts.Store.GetAttachment(ctx, &store.FindAttachment{UID: &uid})
 		require.NoError(t, err)
 		require.Nil(t, stored)
+		tasks := listCleanupTasksForAttachment(ctx, t, ts, uid)
+		require.Len(t, tasks, 1)
+		require.Equal(t, store.AttachmentCleanupStatusPending, tasks[0].Status)
+		require.Equal(t, 1, tasks[0].Attempts)
+		require.Contains(t, tasks[0].LastError, store.ErrDeleteAttachmentStorageFailpoint.Error())
 	}
 	listed, err := ts.Service.ListMemoAttachments(userCtx, &apipb.ListMemoAttachmentsRequest{Parent: memo.Name})
 	require.NoError(t, err)
 	require.Empty(t, listed.Attachments)
 	for _, path := range localPaths {
 		_, err := os.Stat(path)
-		require.NoError(t, err, "storage cleanup failure happens after the database deletion commits")
+		require.NoError(t, err, "the residual files remain for the retry round")
+	}
+
+	// A restart-style cleanup round without the fault drains both tasks.
+	report := runCleanupRound(ctx, t, ts)
+	require.Equal(t, 2, report.Succeeded)
+	for _, path := range localPaths {
+		_, err := os.Stat(path)
+		require.ErrorIs(t, err, os.ErrNotExist)
 	}
 }
 

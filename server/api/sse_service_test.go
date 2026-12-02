@@ -14,6 +14,7 @@ import (
 	"google.golang.org/grpc/status"
 	"google.golang.org/protobuf/types/known/fieldmaskpb"
 
+	"github.com/usememos/memos/core/attachmentcleanup"
 	"github.com/usememos/memos/internal/profile"
 	apipb "github.com/usememos/memos/proto/gen/api"
 	storepb "github.com/usememos/memos/proto/gen/store"
@@ -196,36 +197,73 @@ func TestUpdateAttachmentPublishesAfterCommittedAccessChange(t *testing.T) {
 	require.Equal(t, codes.PermissionDenied, status.Code(err), "the authorized read would fail after the committed membership change")
 }
 
-func TestDeleteAttachmentPublishesBeforeStorageCleanupFailure(t *testing.T) {
+func TestDeleteAttachmentPublishesMemoChangedAndQueuesCleanupOnStorageFailure(t *testing.T) {
 	ctx := context.Background()
 	svc := newIntegrationService(t)
+	cleanupPolicy := attachmentcleanup.DefaultPolicy()
+	cleanupPolicy.BaseBackoff = 0
+	cleanupPolicy.MaxBackoff = 0
+	cleanupPolicy.MaxAttempts = 5
+	svc.AttachmentCleanup = attachmentcleanup.NewRunner(svc.Store, cleanupPolicy)
+
 	owner := createSpaceTestUser(ctx, t, svc, "sse-attachment-cleanup-owner", store.RoleUser)
 	ownerCtx := userCtx(ctx, owner.ID)
 	memo, err := svc.CreateMemo(ownerCtx, &apipb.CreateMemoRequest{
 		Memo: &apipb.Memo{Content: "attachment cleanup failure", Visibility: apipb.Visibility_PRIVATE},
 	})
 	require.NoError(t, err)
-	attachment, err := svc.CreateAttachment(ownerCtx, &apipb.CreateAttachmentRequest{Attachment: &apipb.Attachment{
-		Filename: "cleanup.txt",
-		Type:     "text/plain",
-		Content:  []byte("attachment"),
-		Memo:     &memo.Name,
-	}})
+	memoUID, err := ExtractMemoUIDFromName(memo.Name)
+	require.NoError(t, err)
+	storedMemo, err := svc.Store.GetMemo(ctx, &store.FindMemo{UID: &memoUID})
+	require.NoError(t, err)
+
+	// An absolute path keeps the fixture independent of the integration
+	// service's separate profile data directory.
+	attachmentPath := filepath.Join(t.TempDir(), "sse-cleanup-failure.txt")
+	require.NoError(t, os.WriteFile(attachmentPath, []byte("attachment"), 0o600))
+	attachment, err := svc.Store.CreateAttachment(ctx, &store.Attachment{
+		UID:         "sse-attachment-cleanup-failure",
+		CreatorID:   owner.ID,
+		Filename:    "cleanup.txt",
+		Type:        "text/plain",
+		Size:        10,
+		StorageType: storepb.AttachmentStorageType_LOCAL,
+		Reference:   attachmentPath,
+		MemoID:      &storedMemo.ID,
+	})
 	require.NoError(t, err)
 
 	client := svc.SSEHub.Subscribe()
 	defer svc.SSEHub.Unsubscribe(client)
-	_, err = svc.DeleteAttachment(store.WithDeleteAttachmentStorageFailpoint(ownerCtx), &apipb.DeleteAttachmentRequest{Name: attachment.Name})
-	require.Equal(t, codes.Internal, status.Code(err))
-	require.ErrorContains(t, err, "attachments were deleted but storage cleanup failed")
+	_, err = svc.DeleteAttachment(store.WithDeleteAttachmentStorageFailpoint(ownerCtx), &apipb.DeleteAttachmentRequest{Name: AttachmentNamePrefix + attachment.UID})
+	require.NoError(t, err, "storage cleanup failure must not fail the committed attachment deletion")
 	requireMemoChanged(t, client.events)
 	requireNoMemoChanged(t, client.events)
 
-	attachmentUID, err := ExtractAttachmentUIDFromName(attachment.Name)
-	require.NoError(t, err)
-	storedAttachment, err := svc.Store.GetAttachment(ctx, &store.FindAttachment{UID: &attachmentUID})
+	storedAttachment, err := svc.Store.GetAttachment(ctx, &store.FindAttachment{UID: &attachment.UID})
 	require.NoError(t, err)
 	require.Nil(t, storedAttachment, "the database deletion must remain committed")
+
+	tasks, err := svc.Store.ListAttachmentCleanupTasks(ctx, &store.FindAttachmentCleanupTask{AttachmentUID: &attachment.UID})
+	require.NoError(t, err)
+	require.Len(t, tasks, 1)
+	require.Equal(t, store.AttachmentCleanupStatusPending, tasks[0].Status)
+	require.Equal(t, 1, tasks[0].Attempts)
+	require.Contains(t, tasks[0].LastError, store.ErrDeleteAttachmentStorageFailpoint.Error())
+	_, err = os.Stat(attachmentPath)
+	require.NoError(t, err, "the object remains for the retry round")
+
+	// A restart-style round without the fault completes the cleanup.
+	restarted := attachmentcleanup.NewRunner(svc.Store, cleanupPolicy)
+	report, err := restarted.RunOnce(context.Background())
+	require.NoError(t, err)
+	require.Equal(t, 1, report.Succeeded)
+	tasks, err = svc.Store.ListAttachmentCleanupTasks(ctx, &store.FindAttachmentCleanupTask{AttachmentUID: &attachment.UID})
+	require.NoError(t, err)
+	require.Len(t, tasks, 1)
+	require.Equal(t, store.AttachmentCleanupStatusSucceeded, tasks[0].Status)
+	_, err = os.Stat(attachmentPath)
+	require.ErrorIs(t, err, os.ErrNotExist)
 }
 
 func TestSpaceMutationsPublishSpaceChanged(t *testing.T) {

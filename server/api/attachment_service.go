@@ -627,9 +627,7 @@ func (s *APIService) deleteAttachmentsAtomically(ctx context.Context, user *stor
 	if attachmentsIncludeMemo(attachments) {
 		s.SSEHub.publishMemoChanged()
 	}
-	if err := s.cleanupDeletedAttachmentStorage(ctx, attachments); err != nil {
-		return status.Errorf(codes.Internal, "attachments were deleted but storage cleanup failed: %v", err)
-	}
+	s.cleanupDeletedAttachmentStorage(ctx, store.AttachmentCleanupSourceAttachmentDelete, attachments)
 	return nil
 }
 

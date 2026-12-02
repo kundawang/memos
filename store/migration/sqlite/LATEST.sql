@@ -100,6 +100,31 @@ CREATE TABLE attachment (
 CREATE INDEX idx_attachment_creator_id ON attachment(creator_id);
 CREATE INDEX idx_attachment_memo_id_type ON attachment(memo_id, type);
 
+-- attachment_cleanup_task: durable, retryable removal of storage objects
+-- whose attachment rows were deleted in the same transaction.
+CREATE TABLE attachment_cleanup_task (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  uid TEXT NOT NULL UNIQUE,
+  attachment_uid TEXT NOT NULL UNIQUE,
+  attachment_id INTEGER NOT NULL DEFAULT 0,
+  memo_id INTEGER,
+  source TEXT NOT NULL DEFAULT '',
+  storage_type TEXT NOT NULL DEFAULT '',
+  reference TEXT NOT NULL DEFAULT '',
+  object_key TEXT NOT NULL DEFAULT '',
+  storage_id TEXT NOT NULL DEFAULT '',
+  payload TEXT NOT NULL DEFAULT '{}',
+  status TEXT NOT NULL DEFAULT 'pending',
+  attempts INTEGER NOT NULL DEFAULT 0,
+  last_error TEXT NOT NULL DEFAULT '',
+  next_retry_ts BIGINT NOT NULL DEFAULT 0,
+  claimed_at BIGINT NOT NULL DEFAULT 0,
+  created_ts BIGINT NOT NULL DEFAULT (strftime('%s', 'now')),
+  updated_ts BIGINT NOT NULL DEFAULT (strftime('%s', 'now'))
+);
+
+CREATE INDEX idx_attachment_cleanup_task_due ON attachment_cleanup_task(status, next_retry_ts);
+
 -- idp
 CREATE TABLE idp (
   id INTEGER PRIMARY KEY AUTOINCREMENT,

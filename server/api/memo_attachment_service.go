@@ -249,9 +249,10 @@ func (s *APIService) applyMemoMutation(
 	if err := s.Store.ApplyMemoMutation(ctx, mutation); err != nil {
 		return mapMemoWriteError(err, "failed to apply memo mutation")
 	}
-	if err := s.cleanupDeletedAttachmentStorage(ctx, prepared.removed); err != nil {
-		return status.Errorf(codes.Internal, "memo was updated but attachment storage cleanup failed: %v", err)
-	}
+	// Removed attachment rows are committed; their objects are cleaned through
+	// the durable queue so a transient storage failure is retried rather than
+	// failing the already-committed memo update.
+	s.cleanupDeletedAttachmentStorage(ctx, store.AttachmentCleanupSourceMemoUpdate, prepared.removed)
 	return nil
 }
 

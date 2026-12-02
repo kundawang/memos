@@ -25,7 +25,7 @@ func (d *DB) DeleteSpace(ctx context.Context, delete *store.DeleteSpace) (*store
 	if err != nil {
 		return nil, errors.Wrap(err, "failed to collect assigned memos")
 	}
-	attachments, err := deletePostgresMemoSetTx(ctx, tx, memoIDs)
+	attachments, err := deletePostgresMemoSetTx(ctx, tx, memoIDs, store.AttachmentCleanupSourceSpaceDelete)
 	if err != nil {
 		return nil, errors.Wrap(err, "failed to delete assigned memo set")
 	}
@@ -92,7 +92,7 @@ func listPostgresSpaceDeleteMemoIDs(ctx context.Context, tx *sql.Tx, spaceID int
 	return ids, rows.Err()
 }
 
-func deletePostgresMemoSetTx(ctx context.Context, tx *sql.Tx, memoIDs []int32) ([]*store.Attachment, error) {
+func deletePostgresMemoSetTx(ctx context.Context, tx *sql.Tx, memoIDs []int32, cleanupSource string) ([]*store.Attachment, error) {
 	attachments, err := listPostgresMemoSetAttachments(ctx, tx, memoIDs)
 	if err != nil {
 		return nil, errors.Wrap(err, "failed to collect memo attachments")
@@ -111,6 +111,11 @@ func deletePostgresMemoSetTx(ctx context.Context, tx *sql.Tx, memoIDs []int32) (
 	}
 	if err := deleteMemoRelationsTx(ctx, tx, memoIDs); err != nil {
 		return nil, errors.Wrap(err, "failed to delete incident memo relations")
+	}
+	// Write the recoverable storage cleanup queue in the same transaction as
+	// the row deletions.
+	if err := insertPostgresAttachmentCleanupTasks(ctx, tx, store.AttachmentCleanupTasksFromAttachments(attachments, cleanupSource)); err != nil {
+		return nil, errors.Wrap(err, "failed to enqueue attachment cleanup tasks")
 	}
 	return attachments, nil
 }

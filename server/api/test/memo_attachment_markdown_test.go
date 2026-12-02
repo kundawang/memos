@@ -264,9 +264,7 @@ func TestMemoManagedAttachmentImages(t *testing.T) {
 			Memo:       &apipb.Memo{Name: memo.Name, Content: "attachment removed", Attachments: []*apipb.Attachment{}},
 			UpdateMask: &fieldmaskpb.FieldMask{Paths: []string{"content", "attachments"}},
 		})
-		require.Equal(t, codes.Internal, status.Code(err))
-		require.ErrorContains(t, err, "memo was updated but attachment storage cleanup failed")
-		require.ErrorContains(t, err, store.ErrDeleteAttachmentStorageFailpoint.Error())
+		require.NoError(t, err, "the committed memo update must not fail because attachment cleanup storage is unavailable")
 		storedMemo, getErr := ts.Service.GetMemo(userCtx, &apipb.GetMemoRequest{Name: memo.Name})
 		require.NoError(t, getErr)
 		require.Equal(t, "attachment removed", storedMemo.Content)
@@ -274,7 +272,19 @@ func TestMemoManagedAttachmentImages(t *testing.T) {
 		require.NoError(t, getErr)
 		require.Nil(t, storedImage)
 		_, statErr := os.Stat(localPath)
-		require.NoError(t, statErr)
+		require.NoError(t, statErr, "the residual object remains for the retry round")
+
+		tasks := listCleanupTasksForAttachment(ctx, t, ts, uid)
+		require.Len(t, tasks, 1)
+		require.Equal(t, store.AttachmentCleanupSourceMemoUpdate, tasks[0].Source)
+		require.Equal(t, store.AttachmentCleanupStatusPending, tasks[0].Status)
+		require.Equal(t, 1, tasks[0].Attempts)
+		require.Contains(t, tasks[0].LastError, store.ErrDeleteAttachmentStorageFailpoint.Error())
+
+		report := runCleanupRound(ctx, t, ts)
+		require.Equal(t, 1, report.Succeeded)
+		_, statErr = os.Stat(localPath)
+		require.ErrorIs(t, statErr, os.ErrNotExist)
 	})
 
 	t.Run("failed content validation does not mutate the memo", func(t *testing.T) {

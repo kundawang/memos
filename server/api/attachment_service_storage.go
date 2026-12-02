@@ -5,17 +5,18 @@ import (
 	"context"
 	"fmt"
 	"io"
+	"log/slog"
 	"mime"
 	"os"
 	"path/filepath"
 	"regexp"
-	"slices"
 	"strings"
 	"time"
 
 	"github.com/pkg/errors"
 	"google.golang.org/protobuf/types/known/timestamppb"
 
+	"github.com/usememos/memos/core/attachmentcleanup"
 	"github.com/usememos/memos/internal/profile"
 	"github.com/usememos/memos/internal/random"
 	apipb "github.com/usememos/memos/proto/gen/api"
@@ -234,29 +235,46 @@ func hasSameManagedStorageObject(left, right *store.Attachment) bool {
 	}
 }
 
-func (s *APIService) cleanupDeletedAttachmentStorage(ctx context.Context, attachments []*store.Attachment) error {
-	var instanceStorageSetting *storepb.InstanceStorageSetting
-	var instanceStorageSettingErr error
-	if slices.ContainsFunc(attachments, store.AttachmentNeedsInstanceStorageSetting) {
-		instanceStorageSetting, instanceStorageSettingErr = s.Store.GetInstanceStorageSetting(ctx)
+// cleanupDeletedAttachmentStorage makes the storage cleanup for deleted
+// attachments recoverable. The memo/space/user deletion transactions already
+// write cleanup tasks atomically with the row deletions; this enqueue is
+// idempotent (attachment_uid is unique) and covers the attachment-only and
+// memo-update removal paths whose rows are deleted outside that transaction.
+// It then runs one best-effort round so the healthy path removes the object
+// within the request. Any storage failure is recorded on the retryable task
+// and left for the background runner or a restart round; it must never turn
+// the already-committed deletion into an API error, because a client retry
+// would only receive NotFound and the orphaned object would lose its entry
+// point.
+func (s *APIService) cleanupDeletedAttachmentStorage(ctx context.Context, source string, attachments []*store.Attachment) {
+	tasks := store.AttachmentCleanupTasksFromAttachments(attachments, source)
+	if len(tasks) > 0 {
+		if err := s.Store.EnqueueAttachmentCleanupTasks(ctx, tasks); err != nil {
+			slog.Error("failed to enqueue attachment cleanup tasks",
+				slog.String("source", source), slog.Int("attachments", len(tasks)), slog.Any("error", err))
+		}
 	}
 
-	var firstErr error
-	for _, attachment := range attachments {
-		if attachment == nil {
-			continue
-		}
-		var err error
-		if instanceStorageSettingErr != nil && store.AttachmentNeedsInstanceStorageSetting(attachment) {
-			err = errors.Wrap(instanceStorageSettingErr, "failed to get instance storage setting")
-		} else {
-			err = s.Store.DeleteAttachmentStorageWithInstanceSetting(ctx, attachment, instanceStorageSetting)
-		}
-		if err != nil && firstErr == nil {
-			firstErr = errors.Wrapf(err, "attachment %d", attachment.ID)
-		}
+	runner := s.AttachmentCleanup
+	if runner == nil {
+		runner = attachmentcleanup.NewRunner(s.Store, attachmentcleanup.DefaultPolicy())
 	}
-	return firstErr
+	report, err := runner.RunOnce(ctx)
+	if err != nil {
+		slog.Warn("attachment cleanup round after deletion failed",
+			slog.String("source", source), slog.Any("error", err))
+		return
+	}
+	if report.Claimed > 0 {
+		slog.Info("post-delete attachment cleanup round",
+			slog.String("source", source),
+			slog.Int("claimed", report.Claimed),
+			slog.Int("succeeded", report.Succeeded),
+			slog.Int("skipped", report.Skipped),
+			slog.Int("retried", report.Retried),
+			slog.Int("dead_lettered", report.DeadLettered),
+		)
+	}
 }
 
 // GetAttachmentBlob reads an attachment from its configured storage.

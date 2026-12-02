@@ -252,9 +252,7 @@ func (s *APIService) DeleteSpace(ctx context.Context, request *apipb.DeleteSpace
 		return nil, mapSpaceMutationError(err, "failed to delete space")
 	}
 	s.SSEHub.publishSpaceChanged()
-	if err := s.cleanupDeletedAttachmentStorage(ctx, deleteResult.Attachments); err != nil {
-		return nil, status.Errorf(codes.Internal, "space was deleted but attachment storage cleanup failed: %v", err)
-	}
+	s.cleanupDeletedAttachmentStorage(ctx, store.AttachmentCleanupSourceSpaceDelete, deleteResult.Attachments)
 	return &emptypb.Empty{}, nil
 }
 

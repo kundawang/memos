@@ -1255,7 +1255,10 @@
       "your-access": "Hozzáférés",
       "your-spaces": "A terei",
       "delete-confirm-description": "Ez véglegesen törli a teret és a benne elhelyezett jegyzeteket. Ez a művelet nem vonható vissza.",
-      "delete-confirm-title": "Törlöd ezt a teret: {{space}}?"
+      "delete-confirm-title": "Törlöd ezt a teret: {{space}}?",
+      "home-feed-title": "Home feed",
+      "hide-from-home-feed": "Hide this space from Home",
+      "hide-from-home-feed-description": "Memos in this space stay out of your personal home feed. Direct space views, search and other members are unaffected."
     }
   },
   "tooltip": {

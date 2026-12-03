@@ -273,3 +273,24 @@ and the account are now two things in two places:
 - **The account is the sidebar's last row.** One row with the user's avatar and name opens the account menu (Inbox, Archived, Settings,
   theme and language, About, Sign out). The row shows an Inbox mark with the unread count only while something is unread, so an
   invitation to a Space is visible without opening a menu. Guests get a sign-in row whose menu holds the preferences and About.
+
+### 2026-12-03 (Unreleased) — a member can hide a Space from their own Home
+
+A Space used for personal records still lands in every member's cross-Space Home feed. Each member can now remove a Space from
+their own Home without leaving it. The choice is per-user and never changes read access.
+
+- **One new user setting.** `HOME_FEED_SPACES` stores the internal IDs of Spaces the viewer excluded from their personal Home
+  feed. The API accepts and returns Space resource names (`spaces/{space}`), validating that the caller is an active member of
+  every named Space; a non-member receives the same `NotFound` as any other Space lookup. Because `user_setting` is key/value
+  JSON, the new key needs no migration. Users without the setting keep the existing visibility.
+- **One request marker, one SQL predicate.** `ListMemos` gains an optional `home_feed` marker. Only the personal Home request
+  sets it; Explore, direct Space timelines, search and every other member's Home leave it unset and ignore the setting. When set,
+  the service translates the stored IDs to Spaces the viewer still actively belongs to and adds a single
+  `(space_id IS NULL OR space_id NOT IN (...))` predicate. It is applied inside the store query before `LIMIT/OFFSET`, so the
+  listing, pagination, page tokens and any count derived from the same request (`GetUserStats.home_feed`) share one filter. The
+  NULL branch is explicit so unassigned memos are never dropped by three-valued logic.
+- **Live refresh needs no new channel.** `memo.changed` still carries no payload; the client refetches the same request, which
+  now includes the marker, so new-record notifications observe the exclusion automatically.
+- **Cleanup follows the relationship.** Leaving a Space or deleting it removes that Space from every affected member's setting
+  through the same membership/delete handlers. A stale entry is also pruned on read and on every feed query, so it can never
+  surface or skew a count even before the cleanup runs.

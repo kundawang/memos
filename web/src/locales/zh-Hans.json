@@ -1249,7 +1249,10 @@
       "user-role-description": "可以查看此空间并在其中发布内容。",
       "you": "您",
       "your-access": "您的访问权限",
-      "your-spaces": "您的空间"
+      "your-spaces": "您的空间",
+      "home-feed-title": "首页动态",
+      "hide-from-home-feed": "在首页中隐藏此空间",
+      "hide-from-home-feed-description": "此空间中的备忘录不会出现在你的个人首页动态流中。直接进入该空间、搜索以及其他成员不受影响。"
     }
   },
   "tooltip": {

@@ -76,6 +76,13 @@ interface Props {
   showPending?: boolean;
   /** With `showPending`: only unsent memos filed in this Space. */
   pendingSpace?: string;
+  /**
+   * Whether the list renders the caller's personal home feed. When true the
+   * request carries the home_feed marker so Spaces the viewer hid from Home
+   * are excluded together with pagination and counts. Space timelines,
+   * Explore, search and other members' feeds leave this unset.
+   */
+  homeFeed?: boolean;
 }
 
 const NO_MEMOS: Memo[] = [];
@@ -209,6 +216,7 @@ const PagedMemoList = (props: Props) => {
       orderBy: props.orderBy || "create_time desc",
       filter: combineCELFilters(props.contextFilter, props.filter),
       pageSize: props.pageSize || DEFAULT_LIST_MEMOS_PAGE_SIZE,
+      homeFeed: props.homeFeed ?? false,
     },
     { enabled: props.enabled ?? true },
   );

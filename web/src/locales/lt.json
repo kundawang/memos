@@ -1297,7 +1297,10 @@
       "your-access": "Jūsų prieiga",
       "your-spaces": "Jūsų erdvės",
       "delete-confirm-description": "Erdvė ir visi joje esantys užrašai bus visam laikui ištrinti. Šio veiksmo negalima atšaukti.",
-      "delete-confirm-title": "Ištrinti {{space}}?"
+      "delete-confirm-title": "Ištrinti {{space}}?",
+      "home-feed-title": "Home feed",
+      "hide-from-home-feed": "Hide this space from Home",
+      "hide-from-home-feed-description": "Memos in this space stay out of your personal home feed. Direct space views, search and other members are unaffected."
     }
   },
   "tooltip": {

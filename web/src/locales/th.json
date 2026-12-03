@@ -1159,7 +1159,10 @@
       "user-role-description": "สามารถดูและมีส่วนร่วมในพื้นที่นี้ได้",
       "you": "คุณ",
       "your-access": "สิทธิ์การเข้าถึงของคุณ",
-      "your-spaces": "พื้นที่ของคุณ"
+      "your-spaces": "พื้นที่ของคุณ",
+      "home-feed-title": "Home feed",
+      "hide-from-home-feed": "Hide this space from Home",
+      "hide-from-home-feed-description": "Memos in this space stay out of your personal home feed. Direct space views, search and other members are unaffected."
     },
     "notification": {
       "requirement-optional": "ไม่บังคับ",

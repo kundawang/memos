@@ -47,6 +47,17 @@ func (s *APIService) GetUserSetting(ctx context.Context, request *apipb.GetUserS
 		return nil, status.Errorf(codes.Internal, "failed to get user setting: %v", err)
 	}
 
+	if userSettingIsHomeFeedSpaces(storeKey) {
+		value, err := s.getHomeFeedSpacesSetting(ctx, user)
+		if err != nil {
+			return nil, err
+		}
+		return &apipb.UserSetting{
+			Name:  request.Name,
+			Value: &apipb.UserSetting_HomeFeedSpacesSetting_{HomeFeedSpacesSetting: value},
+		}, nil
+	}
+
 	return convertUserSettingFromStore(userSetting, user, storeKey), nil
 }
 
@@ -181,6 +192,10 @@ func (s *APIService) UpdateUserSetting(ctx context.Context, request *apipb.Updat
 				EditorSetting: &apipb.UserSetting_EditorSetting{SourceMode: incomingEditor.SourceMode},
 			},
 		}
+	case storepb.UserSetting_HOME_FEED_SPACES:
+		// The helper validates Space membership and writes IDs directly, since
+		// its value needs a name-to-ID conversion the generic converter lacks.
+		return s.updateHomeFeedSpacesSetting(ctx, request, user)
 	default:
 		return nil, status.Errorf(codes.InvalidArgument, "setting type %s should not be updated via UpdateUserSetting", storeKey.String())
 	}
@@ -228,7 +243,19 @@ func (s *APIService) ListUserSettings(ctx context.Context, request *apipb.ListUs
 
 	settings := make([]*apipb.UserSetting, 0, len(userSettings))
 	for _, storeSetting := range userSettings {
-		apiSetting := convertUserSettingFromStore(storeSetting, user, storeSetting.Key)
+		var apiSetting *apipb.UserSetting
+		if userSettingIsHomeFeedSpaces(storeSetting.Key) {
+			value, err := s.getHomeFeedSpacesSetting(ctx, user)
+			if err != nil {
+				return nil, err
+			}
+			apiSetting = &apipb.UserSetting{
+				Name:  BuildUserName(user.Username) + "/settings/" + convertSettingKeyFromStore(storeSetting.Key),
+				Value: &apipb.UserSetting_HomeFeedSpacesSetting_{HomeFeedSpacesSetting: value},
+			}
+		} else {
+			apiSetting = convertUserSettingFromStore(storeSetting, user, storeSetting.Key)
+		}
 		if apiSetting != nil {
 			settings = append(settings, apiSetting)
 		}

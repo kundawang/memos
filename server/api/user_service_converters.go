@@ -81,6 +81,8 @@ func convertSettingKeyToStore(key string) (storepb.UserSetting_Key, error) {
 		return storepb.UserSetting_TAGS, nil
 	case apipb.UserSetting_Key_name[int32(apipb.UserSetting_EDITOR)]:
 		return storepb.UserSetting_EDITOR, nil
+	case apipb.UserSetting_Key_name[int32(apipb.UserSetting_HOME_FEED_SPACES)]:
+		return storepb.UserSetting_HOME_FEED_SPACES, nil
 	default:
 		return storepb.UserSetting_KEY_UNSPECIFIED, errors.Errorf("unknown setting key: %s", key)
 	}
@@ -99,6 +101,8 @@ func convertSettingKeyFromStore(key storepb.UserSetting_Key) string {
 		return apipb.UserSetting_Key_name[int32(apipb.UserSetting_TAGS)]
 	case storepb.UserSetting_EDITOR:
 		return apipb.UserSetting_Key_name[int32(apipb.UserSetting_EDITOR)]
+	case storepb.UserSetting_HOME_FEED_SPACES:
+		return apipb.UserSetting_Key_name[int32(apipb.UserSetting_HOME_FEED_SPACES)]
 	default:
 		return "unknown"
 	}

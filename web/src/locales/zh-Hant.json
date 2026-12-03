@@ -1133,7 +1133,10 @@
       "user-role-description": "可以查看此空間並在其中貢獻內容。",
       "you": "你",
       "your-access": "你的存取權限",
-      "your-spaces": "你的空間"
+      "your-spaces": "你的空間",
+      "home-feed-title": "首頁動態",
+      "hide-from-home-feed": "在首頁中隱藏此空間",
+      "hide-from-home-feed-description": "此空間中的備忘錄不會出現在你的個人首頁動態流中。直接進入該空間、搜尋以及其他成員不受影響。"
     },
     "storage": {
       "accesskey": "存取金鑰（Access key）",

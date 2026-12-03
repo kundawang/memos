@@ -47,6 +47,14 @@ vi.mock("@/hooks/useUserQueries", () => ({
   useUsersByUsernames: () => ({ data: state.usersByName }),
 }));
 
+vi.mock("@/hooks/useHomeFeedSpaces", () => ({
+  useHomeFeedSpaces: () => ({
+    excludedSpaceNameSet: new Set<string>(),
+    isUpdating: false,
+    toggleSpace: vi.fn().mockResolvedValue(undefined),
+  }),
+}));
+
 vi.mock("@/contexts/SpaceContext", () => ({
   useSpaceContext: () => ({ selectSpace: state.selectAmbientSpace }),
 }));

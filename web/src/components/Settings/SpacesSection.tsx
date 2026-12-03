@@ -1,4 +1,4 @@
-import { Badge, Button, Field, Input, List, Select, Skeleton, Tabs, Textarea } from "@usememos/ui";
+import { Badge, Button, Field, Input, List, Select, Skeleton, Switch, Tabs, Textarea } from "@usememos/ui";
 import { ArrowLeftIcon, ChevronRightIcon, Clock3Icon, PlusIcon, ShieldCheckIcon, UserPlusIcon } from "lucide-react";
 import { type ReactNode, useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
@@ -11,6 +11,7 @@ import SpaceMark from "@/components/SpaceMark";
 import SpaceRoleBadge from "@/components/SpaceRoleBadge";
 import UserAvatar from "@/components/UserAvatar";
 import useCurrentUser from "@/hooks/useCurrentUser";
+import { useHomeFeedSpaces } from "@/hooks/useHomeFeedSpaces";
 import {
   useAcceptSpaceInvitation,
   useDeclineSpaceInvitation,
@@ -329,6 +330,10 @@ interface SpaceDetailProps {
 
 const SpaceDetail = ({ space, viewerName, onBack }: SpaceDetailProps) => {
   const t = useTranslate();
+  const { excludedSpaceNameSet, isUpdating, toggleSpace } = useHomeFeedSpaces(viewerName);
+  const isHiddenFromHomeFeed = excludedSpaceNameSet.has(space.name);
+  const handleToggleHomeFeed = (checked: boolean) =>
+    toggleSpace(space.name, checked).catch((error: unknown) => handleError(error, showErrorToast, { context: "Update home feed spaces" }));
   const membersQuery = useSpaceMembers(viewerName, space.name);
   const members = membersQuery.data ?? [];
   const currentMember = members.find((member) => member.user === viewerName);
@@ -564,6 +569,28 @@ const SpaceDetail = ({ space, viewerName, onBack }: SpaceDetailProps) => {
                   </div>
                 </div>
                 <SpaceRoleBadge role={currentRole} />
+              </List.Item>
+            </List.Root>
+          </section>
+
+          <section aria-labelledby="home-feed-heading" className="space-y-2.5">
+            <h4 id="home-feed-heading" className="mu-label">
+              {t("setting.spaces.home-feed-title")}
+            </h4>
+            <List.Root aria-labelledby="home-feed-heading">
+              <List.Item className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                <div className="flex items-start gap-2">
+                  <div>
+                    <p className="mu-label">{t("setting.spaces.hide-from-home-feed")}</p>
+                    <p className="mt-1 mu-caption text-mu-text-secondary">{t("setting.spaces.hide-from-home-feed-description")}</p>
+                  </div>
+                </div>
+                <Switch
+                  aria-label={t("setting.spaces.hide-from-home-feed")}
+                  checked={isHiddenFromHomeFeed}
+                  disabled={isUpdating}
+                  onCheckedChange={handleToggleHomeFeed}
+                />
               </List.Item>
             </List.Root>
           </section>

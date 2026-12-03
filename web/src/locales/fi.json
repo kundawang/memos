@@ -1293,7 +1293,10 @@
       "your-access": "Sinun käyttöoikeutesi",
       "your-spaces": "Tilasi",
       "delete-confirm-description": "Tämä poistaa pysyvästi tilan ja siihen sijoitetut muistiot. Toimintoa ei voi kumota.",
-      "delete-confirm-title": "Poistetaanko {{space}}?"
+      "delete-confirm-title": "Poistetaanko {{space}}?",
+      "home-feed-title": "Home feed",
+      "hide-from-home-feed": "Hide this space from Home",
+      "hide-from-home-feed-description": "Memos in this space stay out of your personal home feed. Direct space views, search and other members are unaffected."
     }
   },
   "tooltip": {

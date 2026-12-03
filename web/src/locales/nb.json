@@ -1255,7 +1255,10 @@
       "user-role-description": "Kan se og bidra til dette rommet.",
       "you": "Du",
       "your-access": "Din tilgang",
-      "your-spaces": "Dine rom"
+      "your-spaces": "Dine rom",
+      "home-feed-title": "Home feed",
+      "hide-from-home-feed": "Hide this space from Home",
+      "hide-from-home-feed-description": "Memos in this space stay out of your personal home feed. Direct space views, search and other members are unaffected."
     }
   },
   "tooltip": {

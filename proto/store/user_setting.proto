@@ -24,6 +24,8 @@ message UserSetting {
     TAGS = 6;
     // Memo editor preferences of the user.
     EDITOR = 7;
+    // Spaces the user excludes from their personal home feed.
+    HOME_FEED_SPACES = 8;
   }
 
   int32 user_id = 1;
@@ -37,6 +39,7 @@ message UserSetting {
     PersonalAccessTokensUserSetting personal_access_tokens = 7;
     TagsUserSetting tags = 8;
     EditorUserSetting editor = 9;
+    HomeFeedSpacesUserSetting home_feed_spaces = 10;
   }
 }
 
@@ -152,4 +155,11 @@ message WebhooksUserSetting {
     string signing_secret = 4;
   }
   repeated Webhook webhooks = 1;
+}
+
+// HomeFeedSpacesUserSetting holds the Spaces the user has excluded from their
+// personal home feed. Each entry is the stable internal Space ID. The API
+// layer translates between IDs and Space resource names.
+message HomeFeedSpacesUserSetting {
+  repeated int32 spaces = 1;
 }

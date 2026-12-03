@@ -1159,7 +1159,10 @@
       "user-role-description": "이 공간을 보고 참여할 수 있습니다.",
       "you": "본인",
       "your-access": "본인 액세스 권한",
-      "your-spaces": "본인 공간"
+      "your-spaces": "본인 공간",
+      "home-feed-title": "Home feed",
+      "hide-from-home-feed": "Hide this space from Home",
+      "hide-from-home-feed-description": "Memos in this space stay out of your personal home feed. Direct space views, search and other members are unaffected."
     },
     "notification": {
       "requirement-optional": "선택 사항",

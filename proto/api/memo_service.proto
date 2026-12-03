@@ -344,6 +344,13 @@ message ListMemosRequest {
   // Optional. The state of the memos to list. Defaults to NORMAL. Set to
   // ARCHIVED to list the caller's own archived memos.
   State state = 6 [(google.api.field_behavior) = OPTIONAL];
+
+  // Optional. Whether the request serves the caller's personal home feed.
+  // When true, memos placed in Spaces the caller has excluded through their
+  // HOME_FEED_SPACES user setting are filtered out together with pagination
+  // and any count derived from this request. Other requests, including direct
+  // Space timelines and search, leave this unset and ignore the setting.
+  bool home_feed = 7 [(google.api.field_behavior) = OPTIONAL];
 }
 
 // Response message for MemoService.ListMemos.

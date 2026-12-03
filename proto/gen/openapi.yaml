@@ -849,6 +849,16 @@ paths:
                         - ARCHIVED
                     type: string
                     format: enum
+                - name: homeFeed
+                  in: query
+                  description: |-
+                    Optional. Whether the request serves the caller's personal home feed.
+                     When true, memos placed in Spaces the caller has excluded through their
+                     HOME_FEED_SPACES user setting are filtered out together with pagination
+                     and any count derived from this request. Other requests, including direct
+                     Space timelines and search, leave this unset and ignore the setting.
+                  schema:
+                    type: boolean
             responses:
                 "200":
                     description: OK
@@ -2616,7 +2626,7 @@ paths:
                   description: |-
                     Required. The fields to update, relative to the setting value. GENERAL
                      supports locale, memo_visibility, theme and save_media_metadata; TAGS
-                     supports tags.
+                     supports tags; HOME_FEED_SPACES supports spaces.
                   schema:
                     type: string
                     format: field-mask
@@ -3149,6 +3159,14 @@ paths:
                      Supports the same fields as ListMemos, including `space` and `parent`.
                   schema:
                     type: string
+                - name: homeFeed
+                  in: query
+                  description: |-
+                    Optional. Whether the stats describe the caller's personal home feed.
+                     When true, the count uses the same HOME_FEED_SPACES exclusion as
+                     ListMemos with home_feed set.
+                  schema:
+                    type: boolean
             responses:
                 "200":
                     description: OK
@@ -5863,6 +5881,10 @@ components:
                     allOf:
                         - $ref: '#/components/schemas/UserSetting_EditorSetting'
                     description: The value of the EDITOR setting.
+                homeFeedSpacesSetting:
+                    allOf:
+                        - $ref: '#/components/schemas/UserSetting_HomeFeedSpacesSetting'
+                    description: The value of the HOME_FEED_SPACES setting.
             description: UserSetting is one group of a user's preferences, identified by its key.
         UserSetting_EditorSetting:
             type: object
@@ -5896,6 +5918,19 @@ components:
                         Optional. Whether the official client should save metadata from future
                          media uploads.
             description: GeneralSetting holds general user preferences.
+        UserSetting_HomeFeedSpacesSetting:
+            type: object
+            properties:
+                spaces:
+                    type: array
+                    items:
+                        type: string
+                    description: The Space resource names hidden from the user's home feed.
+            description: |-
+                HomeFeedSpacesSetting holds the Spaces the user has excluded from their
+                 personal home feed. Each entry is a Space resource name
+                 (spaces/{space}); only Spaces the user actively belongs to are accepted.
+                 Direct Space views, search and every other member's feed are unaffected.
         UserSetting_TagMetadata:
             type: object
             properties:

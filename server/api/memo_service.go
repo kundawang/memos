@@ -124,6 +124,17 @@ func (s *APIService) ListMemos(ctx context.Context, request *apipb.ListMemosRequ
 	}
 	memoFind.Access = accessScope
 
+	// The personal home feed additionally excludes Spaces the viewer hid from
+	// it. Direct Space timelines, search and other members' feeds never set it.
+	if request.HomeFeed {
+		if currentUser == nil {
+			return nil, status.Errorf(codes.Unauthenticated, "user not authenticated")
+		}
+		if err := s.applyHomeFeedSpaceExclusion(ctx, memoFind, currentUser); err != nil {
+			return nil, err
+		}
+	}
+
 	if request.State == apipb.State_ARCHIVED {
 		state := store.Archived
 		memoFind.RowStatus = &state

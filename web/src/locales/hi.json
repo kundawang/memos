@@ -1159,7 +1159,10 @@
       "user-role-description": "इस स्पेस को देख और इसमें योगदान दे सकते हैं।",
       "you": "आप",
       "your-access": "आपका एक्सेस",
-      "your-spaces": "आपके स्पेस"
+      "your-spaces": "आपके स्पेस",
+      "home-feed-title": "Home feed",
+      "hide-from-home-feed": "Hide this space from Home",
+      "hide-from-home-feed-description": "Memos in this space stay out of your personal home feed. Direct space views, search and other members are unaffected."
     },
     "notification": {
       "requirement-optional": "वैकल्पिक",

@@ -58,14 +58,26 @@ export function useUser(name: string, options?: { enabled?: boolean }) {
   });
 }
 
-export function useUserStats(username?: string, options?: { enabled?: boolean; filter?: string }) {
+export function useUserStats(username?: string, options?: { enabled?: boolean; filter?: string; homeFeed?: boolean }) {
+  const homeFeed = options?.homeFeed ?? false;
   return useQuery({
-    queryKey: username ? userKeys.userStats(username, options?.filter) : userKeys.stats(),
+    // Keep the historical key when the home feed marker is off so existing
+    // callers share the same cache; only home feed stats get a distinct entry.
+    queryKey: username
+      ? homeFeed
+        ? [...userKeys.userStats(username, options?.filter), { homeFeed: true }]
+        : userKeys.userStats(username, options?.filter)
+      : userKeys.stats(),
     queryFn: async () => {
       if (!username) {
         throw new Error("Username is required");
       }
-      const stats = await userServiceClient.getUserStats({ name: username, filter: options?.filter });
+      const stats = await userServiceClient.getUserStats({
+        name: username,
+        filter: options?.filter,
+        // Omit the marker unless set, preserving the existing request shape.
+        ...(homeFeed ? { homeFeed: true } : {}),
+      });
       return stats;
     },
     enabled: !!username && (options?.enabled ?? true),

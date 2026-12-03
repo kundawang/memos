@@ -1255,7 +1255,10 @@
       "user-role-description": "Can view and contribute to this space.",
       "you": "You",
       "your-access": "Your access",
-      "your-spaces": "Your spaces"
+      "your-spaces": "Your spaces",
+      "home-feed-title": "Home feed",
+      "hide-from-home-feed": "Hide this space from Home",
+      "hide-from-home-feed-description": "Memos in this space stay out of your personal home feed. Direct space views, search and other members are unaffected."
     }
   },
   "tooltip": {

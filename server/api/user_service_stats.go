@@ -222,6 +222,14 @@ func (s *APIService) GetUserStats(ctx context.Context, request *apipb.GetUserSta
 	}
 
 	memoFind.Access = accessScope
+	if request.HomeFeed {
+		if currentUser == nil {
+			return nil, status.Errorf(codes.Unauthenticated, "user not authenticated")
+		}
+		if err := s.applyHomeFeedSpaceExclusion(ctx, memoFind, currentUser); err != nil {
+			return nil, err
+		}
+	}
 
 	createdTimestamps := []*timestamppb.Timestamp{}
 	updatedTimestamps := []*timestamppb.Timestamp{}

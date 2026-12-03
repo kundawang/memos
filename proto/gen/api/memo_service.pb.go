@@ -399,7 +399,13 @@ type ListMemosRequest struct {
 	ShowDeleted bool `protobuf:"varint,5,opt,name=show_deleted,json=showDeleted,proto3" json:"show_deleted,omitempty"`
 	// Optional. The state of the memos to list. Defaults to NORMAL. Set to
 	// ARCHIVED to list the caller's own archived memos.
-	State         State `protobuf:"varint,6,opt,name=state,proto3,enum=memos.api.State" json:"state,omitempty"`
+	State State `protobuf:"varint,6,opt,name=state,proto3,enum=memos.api.State" json:"state,omitempty"`
+	// Optional. Whether the request serves the caller's personal home feed.
+	// When true, memos placed in Spaces the caller has excluded through their
+	// HOME_FEED_SPACES user setting are filtered out together with pagination
+	// and any count derived from this request. Other requests, including direct
+	// Space timelines and search, leave this unset and ignore the setting.
+	HomeFeed      bool `protobuf:"varint,7,opt,name=home_feed,json=homeFeed,proto3" json:"home_feed,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -474,6 +480,13 @@ func (x *ListMemosRequest) GetState() State {
 		return x.State
 	}
 	return State_STATE_UNSPECIFIED
+}
+
+func (x *ListMemosRequest) GetHomeFeed() bool {
+	if x != nil {
+		return x.HomeFeed
+	}
+	return false
 }
 
 // Response message for MemoService.ListMemos.
@@ -2244,7 +2257,7 @@ const file_api_memo_service_proto_rawDesc = "" +
 	"\x0ememos.api/Memo\x12\fmemos/{memo}*\x05memos2\x04memoB\b\n" +
 	"\x06_spaceB\v\n" +
 	"\t_locationB\t\n" +
-	"\a_parent\"\xea\x01\n" +
+	"\a_parent\"\x8c\x02\n" +
 	"\x10ListMemosRequest\x12 \n" +
 	"\tpage_size\x18\x01 \x01(\x05B\x03\xe0A\x01R\bpageSize\x12\"\n" +
 	"\n" +
@@ -2252,7 +2265,8 @@ const file_api_memo_service_proto_rawDesc = "" +
 	"\x06filter\x18\x03 \x01(\tB\x03\xe0A\x01R\x06filter\x12\x1e\n" +
 	"\border_by\x18\x04 \x01(\tB\x03\xe0A\x01R\aorderBy\x12&\n" +
 	"\fshow_deleted\x18\x05 \x01(\bB\x03\xe0A\x01R\vshowDeleted\x12+\n" +
-	"\x05state\x18\x06 \x01(\x0e2\x10.memos.api.StateB\x03\xe0A\x01R\x05state\"b\n" +
+	"\x05state\x18\x06 \x01(\x0e2\x10.memos.api.StateB\x03\xe0A\x01R\x05state\x12 \n" +
+	"\thome_feed\x18\a \x01(\bB\x03\xe0A\x01R\bhomeFeed\"b\n" +
 	"\x11ListMemosResponse\x12%\n" +
 	"\x05memos\x18\x01 \x03(\v2\x0f.memos.api.MemoR\x05memos\x12&\n" +
 	"\x0fnext_page_token\x18\x02 \x01(\tR\rnextPageToken\"<\n" +

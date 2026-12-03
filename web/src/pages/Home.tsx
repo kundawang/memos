@@ -31,6 +31,9 @@ const Home = () => {
     includePinned: true,
   });
   const canComposeInScope = Boolean(user && (!creatorUsername || creatorUsername === user.username));
+  // The personal home feed (no Space selected, the viewer's own creator scope)
+  // applies the viewer's hidden-Space setting. Explore and Space timelines do not.
+  const isPersonalHome = Boolean(!selectedSpaceName && user && creatorUsername === user.username);
   // The welcome guide belongs to the account's own timeline, not to Explore, a space or
   // another member's page.
   const onOwnHome = Boolean(user && creatorUsername === user.username);
@@ -64,6 +67,7 @@ const Home = () => {
           orderBy={orderBy}
           filter={memoFilter}
           contextFilter={contextFilter}
+          homeFeed={isPersonalHome}
           showPending={canComposeInScope}
           pendingSpace={selectedSpaceName}
           emptyState={

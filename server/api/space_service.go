@@ -251,6 +251,10 @@ func (s *APIService) DeleteSpace(ctx context.Context, request *apipb.DeleteSpace
 	if err != nil {
 		return nil, mapSpaceMutationError(err, "failed to delete space")
 	}
+	// Remove the deleted Space from every member's home feed exclusions.
+	if err := s.Store.RemoveExcludedHomeFeedSpace(ctx, space.ID); err != nil {
+		return nil, status.Errorf(codes.Internal, "failed to clean up home feed spaces setting: %v", err)
+	}
 	s.SSEHub.publishSpaceChanged()
 	if err := s.cleanupDeletedAttachmentStorage(ctx, deleteResult.Attachments); err != nil {
 		return nil, status.Errorf(codes.Internal, "space was deleted but attachment storage cleanup failed: %v", err)
@@ -758,6 +762,11 @@ func (s *APIService) DeleteSpaceMember(ctx context.Context, request *apipb.Delet
 		UserID:  targetMembership.UserID,
 	}, currentUser.ID); err != nil {
 		return nil, mapSpaceMutationError(err, "failed to delete space member")
+	}
+	// The leaving member's home feed exclusion can no longer apply; drop it so
+	// the setting does not outlive the membership.
+	if err := s.Store.RemoveExcludedHomeFeedSpace(ctx, targetMembership.SpaceID); err != nil {
+		return nil, status.Errorf(codes.Internal, "failed to clean up home feed spaces setting: %v", err)
 	}
 	s.SSEHub.publishSpaceChanged()
 	return &emptypb.Empty{}, nil

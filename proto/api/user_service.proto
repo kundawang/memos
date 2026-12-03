@@ -489,6 +489,9 @@ message UserSetting {
 
     // The value of the EDITOR setting.
     EditorSetting editor_setting = 5;
+
+    // The value of the HOME_FEED_SPACES setting.
+    HomeFeedSpacesSetting home_feed_spaces_setting = 6;
   }
 
   // Key identifies a user setting.
@@ -502,6 +505,8 @@ message UserSetting {
     TAGS = 3;
     // Memo editor preferences.
     EDITOR = 4;
+    // Spaces excluded from the user's personal home feed.
+    HOME_FEED_SPACES = 5;
   }
 
   // GeneralSetting holds general user preferences.
@@ -552,6 +557,15 @@ message UserSetting {
     // The official client calls this "Markdown mode".
     bool source_mode = 1 [(google.api.field_behavior) = OPTIONAL];
   }
+
+  // HomeFeedSpacesSetting holds the Spaces the user has excluded from their
+  // personal home feed. Each entry is a Space resource name
+  // (spaces/{space}); only Spaces the user actively belongs to are accepted.
+  // Direct Space views, search and every other member's feed are unaffected.
+  message HomeFeedSpacesSetting {
+    // The Space resource names hidden from the user's home feed.
+    repeated string spaces = 1 [(google.api.field_behavior) = OPTIONAL];
+  }
 }
 
 // Request message for UserService.ListUserSettings.
@@ -598,7 +612,7 @@ message UpdateUserSettingRequest {
 
   // Required. The fields to update, relative to the setting value. GENERAL
   // supports locale, memo_visibility, theme and save_media_metadata; TAGS
-  // supports tags.
+  // supports tags; HOME_FEED_SPACES supports spaces.
   google.protobuf.FieldMask update_mask = 2 [(google.api.field_behavior) = REQUIRED];
 }
 
@@ -696,6 +710,11 @@ message GetUserStatsRequest {
   // Optional. A CEL expression selecting the readable memos to count.
   // Supports the same fields as ListMemos, including `space` and `parent`.
   string filter = 2 [(google.api.field_behavior) = OPTIONAL];
+
+  // Optional. Whether the stats describe the caller's personal home feed.
+  // When true, the count uses the same HOME_FEED_SPACES exclusion as
+  // ListMemos with home_feed set.
+  bool home_feed = 3 [(google.api.field_behavior) = OPTIONAL];
 }
 
 // UserUsage is a user's usage and the limit set in effect for the user.

@@ -1297,7 +1297,10 @@
       "user-role-description": "Môže si tento priestor zobraziť a prispievať doň.",
       "you": "Vy",
       "your-access": "Váš prístup",
-      "your-spaces": "Vaše priestory"
+      "your-spaces": "Vaše priestory",
+      "home-feed-title": "Home feed",
+      "hide-from-home-feed": "Hide this space from Home",
+      "hide-from-home-feed-description": "Memos in this space stay out of your personal home feed. Direct space views, search and other members are unaffected."
     }
   },
   "tooltip": {

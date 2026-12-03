@@ -171,6 +171,16 @@ func (d *DB) ListMemos(ctx context.Context, find *store.FindMemo) ([]*store.Memo
 	if access := find.Access; access != nil {
 		where = append(where, postgresMemoAccessPredicate(access, "memo", "access_member", &args))
 	}
+	if len(find.ExcludeSpaceIDs) > 0 {
+		holders := make([]string, 0, len(find.ExcludeSpaceIDs))
+		for _, spaceID := range find.ExcludeSpaceIDs {
+			holders = append(holders, placeholder(len(args)+1))
+			args = append(args, spaceID)
+		}
+		// Unassigned memos have a NULL space_id; NULL NOT IN (...) is not true,
+		// so the NULL branch is kept explicitly.
+		where = append(where, "(memo.space_id IS NULL OR memo.space_id NOT IN ("+strings.Join(holders, ", ")+"))")
+	}
 	if find.ExcludeComments {
 		where = append(where, `NOT EXISTS (
 			SELECT 1 FROM memo_relation AS comment_relation

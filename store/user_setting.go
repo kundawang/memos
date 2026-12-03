@@ -2,6 +2,7 @@ package store
 
 import (
 	"context"
+	"slices"
 	"time"
 
 	"github.com/pkg/errors"
@@ -666,6 +667,92 @@ func (s *Store) upsertUserMemoViews(ctx context.Context, userID int32, memoViews
 	return errors.Wrap(err, "upsert memo views user setting")
 }
 
+// GetUserExcludedHomeFeedSpaceIDs returns the internal IDs of the Spaces the
+// user has excluded from their personal home feed. Missing settings and stale
+// entries are treated as an empty list.
+func (s *Store) GetUserExcludedHomeFeedSpaceIDs(ctx context.Context, userID int32) ([]int32, error) {
+	userSetting, err := s.GetUserSetting(ctx, &FindUserSetting{
+		UserID: &userID,
+		Key:    storepb.UserSetting_HOME_FEED_SPACES,
+	})
+	if err != nil {
+		return nil, errors.Wrap(err, "get home feed spaces user setting")
+	}
+	if userSetting == nil {
+		return []int32{}, nil
+	}
+	return userSetting.GetHomeFeedSpaces().GetSpaces(), nil
+}
+
+// SetUserExcludedHomeFeedSpaceIDs replaces the Spaces excluded from the user's
+// personal home feed. It serializes with the other read-modify-write settings,
+// so concurrent updates cannot lose one another.
+func (s *Store) SetUserExcludedHomeFeedSpaceIDs(ctx context.Context, userID int32, spaceIDs []int32) error {
+	s.homeFeedSpaceMu.Lock()
+	defer s.homeFeedSpaceMu.Unlock()
+
+	if len(spaceIDs) == 0 {
+		return s.DeleteUserSettings(ctx, &DeleteUserSetting{
+			UserID: &userID,
+			Key:    storepb.UserSetting_HOME_FEED_SPACES,
+		})
+	}
+	spaceIDs = slices.Clone(spaceIDs)
+	slices.Sort(spaceIDs)
+	spaceIDs = slices.Compact(spaceIDs)
+	_, err := s.UpsertUserSetting(ctx, &storepb.UserSetting{
+		UserId: userID,
+		Key:    storepb.UserSetting_HOME_FEED_SPACES,
+		Value: &storepb.UserSetting_HomeFeedSpaces{
+			HomeFeedSpaces: &storepb.HomeFeedSpacesUserSetting{Spaces: spaceIDs},
+		},
+	})
+	return errors.Wrap(err, "upsert home feed spaces user setting")
+}
+
+// RemoveExcludedHomeFeedSpace drops one Space from every user's home feed
+// exclusion setting. It is used when a membership ends or a Space is deleted,
+// so the configuration cannot outlive the relationship it describes.
+func (s *Store) RemoveExcludedHomeFeedSpace(ctx context.Context, spaceID int32) error {
+	s.homeFeedSpaceMu.Lock()
+	defer s.homeFeedSpaceMu.Unlock()
+
+	settings, err := s.driver.ListUserSettings(ctx, &FindUserSetting{Key: storepb.UserSetting_HOME_FEED_SPACES})
+	if err != nil {
+		return errors.Wrap(err, "list home feed spaces user settings")
+	}
+	for _, raw := range settings {
+		setting, err := convertUserSettingFromRaw(raw)
+		if err != nil {
+			return errors.Wrap(err, "read home feed spaces user setting")
+		}
+		if setting == nil {
+			continue
+		}
+		spaces := setting.GetHomeFeedSpaces().GetSpaces()
+		if !slices.Contains(spaces, spaceID) {
+			continue
+		}
+		remaining := slices.DeleteFunc(slices.Clone(spaces), func(id int32) bool { return id == spaceID })
+		if len(remaining) == 0 {
+			if err := s.DeleteUserSettings(ctx, &DeleteUserSetting{UserID: &raw.UserID, Key: raw.Key}); err != nil {
+				return errors.Wrap(err, "delete emptied home feed spaces user setting")
+			}
+			continue
+		}
+		if _, err := s.UpsertUserSetting(ctx, &storepb.UserSetting{
+			UserId: raw.UserID,
+			Key:    storepb.UserSetting_HOME_FEED_SPACES,
+			Value: &storepb.UserSetting_HomeFeedSpaces{
+				HomeFeedSpaces: &storepb.HomeFeedSpacesUserSetting{Spaces: remaining},
+			},
+		}); err != nil {
+			return errors.Wrap(err, "update home feed spaces user setting")
+		}
+	}
+	return nil
+}
+
 func convertUserSettingFromRaw(raw *UserSetting) (*storepb.UserSetting, error) {
 	userSetting := &storepb.UserSetting{
 		UserId: raw.UserID,
@@ -715,6 +802,12 @@ func convertUserSettingFromRaw(raw *UserSetting) (*storepb.UserSetting, error) {
 			return nil, err
 		}
 		userSetting.Value = &storepb.UserSetting_Webhooks{Webhooks: webhooksUserSetting}
+	case storepb.UserSetting_HOME_FEED_SPACES:
+		homeFeedSpacesUserSetting := &storepb.HomeFeedSpacesUserSetting{}
+		if err := protojsonUnmarshaler.Unmarshal([]byte(raw.Value), homeFeedSpacesUserSetting); err != nil {
+			return nil, errors.Wrap(err, "unmarshal home feed spaces user setting")
+		}
+		userSetting.Value = &storepb.UserSetting_HomeFeedSpaces{HomeFeedSpaces: homeFeedSpacesUserSetting}
 	default:
 		return nil, nil
 	}
@@ -774,6 +867,12 @@ func convertUserSettingToRaw(userSetting *storepb.UserSetting) (*UserSetting, er
 		value, err := protojson.Marshal(webhooksUserSetting)
 		if err != nil {
 			return nil, err
+		}
+		raw.Value = string(value)
+	case storepb.UserSetting_HOME_FEED_SPACES:
+		value, err := protojson.Marshal(userSetting.GetHomeFeedSpaces())
+		if err != nil {
+			return nil, errors.Wrap(err, "marshal home feed spaces user setting")
 		}
 		raw.Value = string(value)
 	default:

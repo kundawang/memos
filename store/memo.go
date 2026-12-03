@@ -84,9 +84,13 @@ type FindMemo struct {
 	VisibilityList       []Visibility
 	CommentContextMemoID *int32
 	Access               *MemoAccessScope
-	ExcludeContent       bool
-	ExcludeComments      bool
-	Filters              []string
+	// ExcludeSpaceIDs filters out memos placed in any of these Spaces, applied
+	// together with Access before LIMIT/OFFSET so pagination and counts stay
+	// consistent. An empty slice adds no predicate.
+	ExcludeSpaceIDs []int32
+	ExcludeContent  bool
+	ExcludeComments bool
+	Filters         []string
 
 	// Pagination
 	Limit  *int

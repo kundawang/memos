@@ -955,7 +955,10 @@
       "user-role-description": "Bu sahəyə baxa və töhfə verə bilər.",
       "you": "Siz",
       "your-access": "Sizin girişiniz",
-      "your-spaces": "Sizin sahələriniz"
+      "your-spaces": "Sizin sahələriniz",
+      "home-feed-title": "Home feed",
+      "hide-from-home-feed": "Hide this space from Home",
+      "hide-from-home-feed-description": "Memos in this space stay out of your personal home feed. Direct space views, search and other members are unaffected."
     },
     "notification": {
       "email-description": "Qeyd şərhləri və qeyd edilmələr üçün e-poçt nüsxələri göndərin. Gmail smtp.gmail.com, 587 portu, STARTTLS və tətbiq parolu ilə işləyir.",

@@ -955,7 +955,10 @@
       "user-role-description": "এই স্পেস দেখতে ও এতে অবদান রাখতে পারেন।",
       "you": "আপনি",
       "your-access": "আপনার অ্যাক্সেস",
-      "your-spaces": "আপনার স্পেস"
+      "your-spaces": "আপনার স্পেস",
+      "home-feed-title": "Home feed",
+      "hide-from-home-feed": "Hide this space from Home",
+      "hide-from-home-feed-description": "Memos in this space stay out of your personal home feed. Direct space views, search and other members are unaffected."
     },
     "notification": {
       "email-description": "মেমোর মন্তব্য ও উল্লেখের জন্য ইমেইলে কপি পাঠান। Gmail smtp.gmail.com, পোর্ট 587, STARTTLS ও একটি অ্যাপ পাসওয়ার্ড দিয়ে কাজ করে।",

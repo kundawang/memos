@@ -715,6 +715,12 @@ func convertUserSettingFromRaw(raw *UserSetting) (*storepb.UserSetting, error) {
 			return nil, err
 		}
 		userSetting.Value = &storepb.UserSetting_Webhooks{Webhooks: webhooksUserSetting}
+	case storepb.UserSetting_USER_FEED:
+		userFeedUserSetting := &storepb.UserFeedUserSetting{}
+		if err := protojsonUnmarshaler.Unmarshal([]byte(raw.Value), userFeedUserSetting); err != nil {
+			return nil, errors.Wrap(err, "unmarshal user feed user setting")
+		}
+		userSetting.Value = &storepb.UserSetting_UserFeed{UserFeed: userFeedUserSetting}
 	default:
 		return nil, nil
 	}
@@ -774,6 +780,13 @@ func convertUserSettingToRaw(userSetting *storepb.UserSetting) (*UserSetting, er
 		value, err := protojson.Marshal(webhooksUserSetting)
 		if err != nil {
 			return nil, err
+		}
+		raw.Value = string(value)
+	case storepb.UserSetting_USER_FEED:
+		userFeedUserSetting := userSetting.GetUserFeed()
+		value, err := protojson.Marshal(userFeedUserSetting)
+		if err != nil {
+			return nil, errors.Wrap(err, "marshal user feed user setting")
 		}
 		raw.Value = string(value)
 	default:

@@ -24,6 +24,8 @@ message UserSetting {
     TAGS = 6;
     // Memo editor preferences of the user.
     EDITOR = 7;
+    // Opt-in RSS/Atom feed capability of the user.
+    USER_FEED = 8;
   }
 
   int32 user_id = 1;
@@ -37,7 +39,19 @@ message UserSetting {
     PersonalAccessTokensUserSetting personal_access_tokens = 7;
     TagsUserSetting tags = 8;
     EditorUserSetting editor = 9;
+    UserFeedUserSetting user_feed = 10;
   }
+}
+
+// UserFeedUserSetting stores the revocable capability behind a user's public
+// RSS/Atom subscription address. A missing setting (or an empty token) means
+// the feed is disabled and every feed URL answers 404. Rotating the token
+// revokes every previously distributed subscription URL.
+message UserFeedUserSetting {
+  // Random, unguessable capability token embedded in the subscription URL.
+  string token = 1;
+  // When the feed was enabled or the token last rotated, Unix seconds.
+  int64 updated_ts = 2;
 }
 
 message GeneralUserSetting {

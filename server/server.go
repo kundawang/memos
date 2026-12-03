@@ -20,6 +20,7 @@ import (
 	"github.com/usememos/memos/internal/profile"
 	storepb "github.com/usememos/memos/proto/gen/store"
 	"github.com/usememos/memos/server/api"
+	"github.com/usememos/memos/server/feed"
 	"github.com/usememos/memos/server/fileserver"
 	"github.com/usememos/memos/server/frontend"
 	"github.com/usememos/memos/server/mcp"
@@ -106,6 +107,8 @@ func NewServer(ctx context.Context, profile *profile.Profile, store *store.Store
 	fileServerService.MemoExporter = apiService
 	fileServerService.RateLimiter = apiService.RateLimiter
 	fileServerService.RegisterRoutes(mux, apiHandler)
+	// Opt-in per-author RSS/Atom feeds with revocable capability tokens.
+	feed.NewService(s.Store, s.Secret).RegisterRoutes(mux)
 	// Preserve unclean-path routing without ServeMux's automatic redirects.
 	fallback := frontendService.Handler(apiHandler)
 	router := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -143,7 +146,7 @@ func (s *Server) Start() error {
 	}
 
 	if network == "unix" {
-		if err := os.Chmod(address, 0660); err != nil {
+		if err := os.Chmod(address, 0o660); err != nil {
 			_ = listener.Close()
 			return errors.Wrap(err, "failed to chmod socket")
 		}
